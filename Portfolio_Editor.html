@@ -1,0 +1,558 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Portfolio Editor · Alexander Woolridge</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px/1.5 'Helvetica Neue',Arial,sans-serif;color:#1d252d;background:#f5f7f7}button,select,input,textarea{font:inherit;color:inherit}button,select{cursor:pointer}button{font-size:13px;font-weight:550;line-height:1.3;border:1px solid #ced5d9;background:#fff;border-radius:7px;padding:10px 14px;white-space:nowrap}button:hover{background:#eff3f4}button:disabled{opacity:.42;cursor:default}button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid #f4511e55;outline-offset:1px}h1,h2,h3,p{margin:0}a{color:#195e78}h1{font-size:16px;letter-spacing:-.4px}h2{font-size:23px;letter-spacing:-.85px}h3{font-size:16px;margin:15px 0 5px}.row,.tools,header,.head,.foot,.group,.check{display:flex;align-items:center;gap:10px}.row,header,.head,.foot{justify-content:space-between}.row,.tools,.group,header{flex-wrap:wrap}
+#shell{display:flex;flex-direction:column;height:100dvh;min-height:400px}header{padding:12px 2.1%;background:#182128;color:white;box-shadow:0 2px 5px #12213210}.tools{gap:7px}.tools button{background:#25313b;border:1px solid #48535c;color:white}.tools button:hover{background:#36424c}.primary,.tools .primary{background:#ea501d;color:white;border-color:#ea501d}.primary:hover,.tools .primary:hover{background:#c84318}header .mark{font-weight:800;font-size:23px;letter-spacing:-2px;color:#ff7343;margin-right:12px}#status{font-size:12px;color:#d1e1e7}#status.warn{color:#ffb899}
+iframe{border:none;width:100%;flex:1;min-height:0;background:#f8f9f8}dialog{max-height:92dvh;max-width:96vw;width:710px;border:1px solid #d9dfe3;border-radius:16px;background:white;padding:0;box-shadow:0 20px 80px #11233040;overscroll-behavior:contain}dialog::backdrop{background:#15233188;backdrop-filter:blur(4px)}.head,.foot{position:sticky;background:white;z-index:2;padding:15px 22px}.head{border-bottom:1px solid #dce2e4;top:0}.head button{padding:6px 11px;font-size:18px}.foot{bottom:0;border-top:1px solid #dce2e4}.inside{padding:19px 23px 22px}.inside p{margin:7px 0;line-height:1.55}.muted,small{color:#5b6971;font-size:12px;line-height:1.5;font-weight:400}.field{display:grid;gap:6px;font-size:13px;font-weight:600;margin:15px 0}.field input:not([type=checkbox]),textarea,select{font-size:14px;font-weight:400;padding:10px 11px;border-radius:7px;background:#fff;border:1px solid #c9d1d6;width:100%;min-width:0}textarea{min-height:72px;resize:vertical;line-height:1.5}.check{font-size:13px;gap:8px;margin:10px 0}input[type=checkbox]{width:17px;height:17px;flex:none;accent-color:#d84513}.section{border-top:1px solid #dde3e6;padding-top:7px;margin-top:18px}.section h3{margin:9px 0}#media canvas,#media img{display:block;max-height:230px;object-fit:contain;max-width:100%;margin:8px auto;border-radius:8px}.entry{border:1px solid #d8dfe2;border-radius:9px;padding:13px 14px;margin:10px 0;overflow-wrap:anywhere}.entry strong{font-size:16px;letter-spacing:-.3px}.entry .group{gap:5px}.entry button{padding:7px 11px}.entry .row>div:first-child{flex:1;min-width:140px}.entry.dim{background:#f3f6f7}.entry.dim strong{color:#73828b}.notice,.error{padding:12px 14px;border-radius:8px;font-size:13px;line-height:1.5;background:#edf4f2;color:#2d594b;margin:12px 0}.error{color:#9f3917;background:#fff1e8}.danger{color:#ac3e1a}.check strong{color:#9f3917}li{margin:9px 0}ol,ul{padding-left:21px}#tableView{overflow:auto;max-height:235px;margin:10px 0;min-width:0}table{border-collapse:collapse;font-size:12px;white-space:nowrap}td{padding:6px 8px;border:1px solid #dce2e4}tr:first-child{background:#eff3f4;font-weight:bold}#assetInfo{overflow-wrap:anywhere}.counter{font:11px Consolas,monospace;color:#64717a}.note{padding:7px 2.1%;font-size:12px;color:#4b5960;background:#e8eeef;border-bottom:1px solid #d8dfe1}.note b{font-weight:600}.note button{padding:4px 8px}.note:empty{display:none}[hidden]{display:none!important}
+@media(max-width:800px){header{padding:10px 12px}.tools button{font-size:12px;padding:8px 10px}.tools{gap:5px}.inside{padding:14px}.foot,.head{padding:12px 14px}.note{padding:7px 12px}}
+</style>
+</head>
+<body>
+<div id="shell">
+<header>
+<div><h1><span class="mark">AW</span>Portfolio editor</h1><div id="status" role="status">Opening your local draft…</div></div>
+<div class="tools"><button id="new">＋ Add project</button><button id="manage">Manage projects</button><button id="backups">Backup &amp; restore</button><button id="guide">How to publish</button><button id="export" class="primary">Export index.html ↓</button></div>
+</header>
+<div class="note" id="message" role="status"></div>
+<iframe id="preview" title="Visitor preview" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-downloads" referrerpolicy="no-referrer"></iframe>
+</div>
+<dialog id="modal" aria-labelledby="heading"><div class="head"><h2 id="heading"></h2><button id="close" aria-label="Close">×</button></div><div id="content"></div></dialog>
+<script>
+'use strict';
+function parseSTL(data){
+ const d=new DataView(data), count=d.byteLength>=84?d.getUint32(80,true):0, xyz=[]
+ if(count&&84+50*count===d.byteLength){
+   if(count>80000)throw Error("Please simplify the mesh to 80,000 triangles or fewer.")
+   for(let i=0;i<count;i++)for(let j=0;j<9;j++)xyz.push(d.getFloat32(96+50*i+4*j,true))
+ }else{
+    const v=/\bvertex\s+(\S+)\s+(\S+)\s+(\S+)/gi
+    for(const m of new TextDecoder().decode(data).matchAll(v)){
+      xyz.push(+m[1],+m[2],+m[3]);if(xyz.length>720000)throw Error("Please simplify the mesh to 80,000 triangles or fewer.")
+    }
+ }
+ if(!xyz.length||xyz.length%9||!xyz.every(Number.isFinite))throw Error("Choose a valid binary or ASCII STL file.")
+ let lo=[Infinity,Infinity,Infinity],hi=lo.map(v=>-v),r=0
+ xyz.forEach((v,i)=>{let j=i%3;lo[j]=Math.min(lo[j],v);hi[j]=Math.max(hi[j],v)})
+ for(let i=0;i<xyz.length;i+=3){
+   for(let j=0;j<3;j++)xyz[i+j]-=(lo[j]+hi[j])/2
+   r=Math.max(r,Math.hypot(xyz[i],xyz[i+1],xyz[i+2]))
+ }
+ if(!r||!Number.isFinite(r))throw Error("This model has no usable size.")
+ return new Float32Array(xyz.map(v=>1.38*v/r))
+}
+const TAU=2*Math.PI;
+function bearing(cv, yaw=.90,pitch=.43,split=1,roll=.06,quality=1,model=null){
+ const W=cv.width,H=cv.height,ctx=cv.getContext("2d"),im=ctx.createImageData(W,H),buf=im.data,z=new Float32Array(W*H).fill(-1e4);
+ const {sin,cos,sqrt,abs,max,min,pow}=Math,a=sin(yaw),b=cos(yaw),c=sin(pitch),d=cos(pitch),Z=[-d*a,c*a,b],f=split*1.56
+ function bound(q){
+  let r=sqrt(max(0,1-q*q)),A=r*1.2+.265*abs(q),B=r*.725+.265*abs(q);
+  let lo=min(-f*q-A,f*q-B,-1.04),hi=max(-f*q+A,f*q+B,1.04)
+  return [(lo+hi)/2,hi-lo+.23]
+ }
+ let [dx,w]=bound(Z[0]),[dy,h]=bound(Z[1])
+ const s=model?min(W,H)/3.2:min(W/max(3.05+1.08*split,w),H/max(2.87+.42*split,h)),Cx=W/2-s*dx,Cy=H/2-s*dy
+ function pt(r,t,h,dr,dh,rr=0,tt=0,ao=1) {
+  let x=r*cos(t)+rr*cos(tt),y=r*sin(t)+rr*sin(tt),nx=dr*cos(t),ny=dr*sin(t);
+  return [Cx+s*(x*c-y*d*b-h*d*a),Cy+s*(x*d+y*c*b+h*c*a),-y*a+h*b,nx*c-ny*d*b-dh*d*a,nx*d+ny*c*b+dh*c*a,-ny*a+dh*b,ao];
+ }
+ let mat;
+ function tri(A,B,C){
+  let x0=A[0],y0=A[1],x1=B[0]-x0,y1=B[1]-y0,x2=C[0]-x0,y2=C[1]-y0,det=x1*y2-y1*x2;
+  if(abs(det)<.000001)return;
+  let xlo=max(0,Math.ceil(min(x0,B[0],C[0]))),xhi=min(W-1,Math.floor(max(x0,B[0],C[0]))),ylo=max(0,Math.ceil(min(y0,B[1],C[1]))),yhi=min(H-1,Math.floor(max(y0,B[1],C[1])));
+  for(let y=ylo;y<=yhi;y++){
+   let u=((xlo-x0)*y2-(y-y0)*x2)/det,v=((y-y0)*x1-(xlo-x0)*y1)/det;
+   for(let x=xlo;x<=xhi;x++,u+=y2/det,v-=y1/det){
+    let w=1-u-v;if(u<-.00001||v<-.00001||w<-.00001)continue;
+    let i=x+y*W,D=w*A[2]+u*B[2]+v*C[2];if(D<=z[i])continue;z[i]=D;
+    let X=w*A[3]+u*B[3]+v*C[3],Y=w*A[4]+u*B[4]+v*C[4],N=w*A[5]+u*B[5]+v*C[5],l=1/sqrt(X*X+Y*Y+N*N);
+    X*=l;Y*=l;N*=l;
+    let ao=w*A[6]+u*B[6]+v*C[6];
+    let rx=2*X*N,ry=2*Y*N,rz=2*N*N-1;
+    let sky=ry-.26*rx+.14*rz;
+    let grain=(((Math.imul(i,2654435761)>>>12)&255)/255-.5)*.033;
+    let k=.42-.32*sky+.14*rx-.025*rz;
+    k+=.5*Math.exp(-((sky+.54)**2)/.042)-.32*Math.exp(-((sky-.005)**2)/.024)+.62*Math.exp(-((sky-.7)**2)/.035);
+    k+=.22*Math.exp(-((rx+rz*.42+.05)**2)/.009)-.18*Math.exp(-((rx-rz*.21-.12)**2)/.025);
+    if(mat===3 || mat===4){
+      let e=ry-.21*rx-.12*rz;
+      k=.4-.33*e+.07*rx+.12*rz;
+      k-=.5*Math.exp(-((e-.19)**2)/.1);
+      k+=.57*Math.exp(-((e-.72)**2)/.08)+.35*Math.exp(-((e+.61)**2)/.022);
+      if(ry<-.15 && abs(rx+.21+ry*.18)<.16) k+=.43;
+      if(rx<-.6 && ry>-.42 && ry<.28) k*=.33;
+      k*=.62+.38*N;
+      if(mat===4) k*=.6;
+    }else if(abs(X*Z[0]+Y*Z[1]+N*Z[2])>.9999 && Math.abs(b)>.001){
+      let A=(x-Cx)/s-Z[0]*D/b, B=(y-Cy)/s-Z[1]*D/b;
+      k=.65+.23*sin(Math.atan2(B,A)*2+1.1)+.11*sin(Math.atan2(B,A)*4+.45)+.09*sin(Math.atan2(B,A)*6);
+    }
+    if(mat===5)k=.52+.18*k-.24*X-.23*Y+.06*N; k=max(.07,k*.99+grain);
+    let r,g,bl;
+    if(mat===1){
+       k=.76-.4*Y-.18*X+.13*N+grain;let e=pow(max(0,-ry*.77-rx*.44+rz*.46),14)*100;
+       r=260*k+e;g=85*k*k+e;bl=4*k+e;
+    }else{
+       if(mat===2)k*=.32;
+       r=k*244;g=k*250;bl=k*254+6;
+    }
+    i*=4;buf[i]=r*ao;buf[i+1]=g*ao;buf[i+2]=bl*ao;buf[i+3]=255;
+   }
+  }
+ }
+ function mesh(m,n,f){
+   let row=[];
+   for(let j=0;j<=n;j++){
+    let p=[];
+    for(let i=0;i<=m;i++){
+     p[i]=f(i/m,j/n);if(i&&j){tri(row[i-1],row[i],p[i]);tri(p[i],p[i-1],row[i-1]);}
+    }row=p;
+   }
+ }
+ function lathe(profile,offset,material=0){
+  for(let j=0;j<profile.length-1;j++){
+   let [r,h,o=1,m=material]=profile[j],[R,H,O=1]=profile[j+1],len=Math.hypot(R-r,H-h);
+   mat=m;mesh(128*quality,1,(u,v)=>pt(v?R:r,TAU*u,(v?H:h)+offset,(H-h)/len,(r-R)/len,0,0,v?O:o))
+  }
+ }
+ if(model){
+   mat=5;
+   let {hypot}=Math;
+   function point(i){
+     let x=model[i],y=model[i+1],h=model[i+2];
+     return [Cx+s*(x*c-y*d*b-h*d*a),Cy+s*(x*d+y*c*b+h*c*a),-y*a+h*b];
+   }
+   for(let i=0;i<model.length;i+=9){
+     let A=point(i),B=point(i+3),C=point(i+6);
+     let x=B[0]-A[0],y=B[1]-A[1],h=(B[2]-A[2])*s,u=C[0]-A[0],v=C[1]-A[1],w=(C[2]-A[2])*s;
+     let X=y*w-h*v,Y=h*u-x*w,N=x*v-y*u,l=hypot(X,Y,N)*Math.sign(N);
+     if(!l)continue;
+     for(let P of [A,B,C])P.push(X/l,Y/l,N/l,1)
+     tri(A,B,C)
+   }
+   ctx.putImageData(im,0,0);return
+ }
+
+ lathe([[1.18,-.26],[1.2,-.235],[1.2,.235],[1.17,.265],[1.154,.265],[1.15,.261,.7],[1.147,.265],[1.144,.26,.8],[1.14,.265],[1.045,.265],[1.042,.259,.6],[1.039,.265],[1.032,.265],[1.03,.261,.48],[1.028,.265],[1.012,.265],[.996,.25],[.996,.21,.78],[1.01,.2,.5,2],[1.01,.18,.4],[.99,.17,.8],[.99,.12,.8],[1.026,.067,.7],[1.04,0,.55],[1.026,-.067,.73],[.99,-.12,.82],[.99,-.235,.8],[1.015,-.26],[1.18,-.26]],-f);
+ lathe([[.701,-.26],[.725,-.236],[.725,-.12],[.69,-.067,.85],[.675,0,.62],[.69,.067,.8],[.725,.12],[.725,.17],[.71,.18,.65,2],[.71,.20,.6],[.725,.208],[.725,.24],[.70,.265],[.66,.265],[.656,.26,.75],[.65,.265],[.494,.265],[.466,.238],[.466,-.232,.62],[.494,-.26],[.701,-.26]],f);
+ let n=11,L=TAU/n;
+ mat=1;
+ for(let i=0;i<n;i++){
+  let t=i*L+roll;
+  for(let side of [-1,1]){
+   let map=(u,v,type)=>{
+     let alpha=(u-.5)*L, w=alpha*.858, h=sqrt(max(.0028,.2**2-w*w)),R=type===0?.934:.783;
+     let phi=Math.asin(min(.999,max(-.999,w/.2)));
+     if(type===2){
+       R=.783+v*.151;
+       let P=pt(R,t+alpha,side*h,0,side*cos(phi),0,0,.99),F=pt(0,t+alpha+Math.PI/2,0,sin(phi),0);
+       for(let j=3;j<6;j++)P[j]+=F[j];
+       return P
+     }
+     return pt(R,t+alpha,side*v*h,type===0?1:-1,0,0,0,.83+v*.17)
+   };
+   for(let j=0;j<3;j++)mesh(32,1,(u,v)=>map(u,v,j))
+  }
+  mat=4;
+  for(let side of [-1,1])mesh(12,5,(u,v)=>pt(.035*sin(Math.PI*v),u*TAU,side*.051+.016*cos(Math.PI*v),sin(Math.PI*v),cos(Math.PI*v),.858,t+L/2))
+  mat=1;
+ }
+ mat=3;
+ for(let i=0;i<n;i++)mesh(40*quality,24*quality,(u,v)=>pt(.179*sin(Math.PI*v),u*TAU,.179*cos(Math.PI*v),sin(Math.PI*v),cos(Math.PI*v),.858,i*L+roll))
+ ctx.putImageData(im,0,0)
+}
+
+function rows(s){
+ s=s.replace(/^\uFEFF/,'')
+ let table=[],row=[],v='',quoted=false
+ for(let i=0;i<=s.length;i++){
+    let ch=s[i]
+    if(ch==='"'){
+      if(quoted&&s[i+1]==='"'){v+='"';i++}else quoted=!quoted
+    }else if(i===s.length||(!quoted&&[',','\n','\r'].includes(ch))){
+      if(row.length<10)row.push(v.slice(0,130));v=''
+      if(ch!==','){
+        if(row.some(x=>x.trim()))table.push(row)
+        if(table.length>=16)break
+        row=[]
+      }
+    }else v+=ch
+ }
+ if(!table.length)throw Error("No data rows found.")
+ return table
+}
+
+// Read only the selected sheet's saved cell values. No formula evaluation or external requests.
+function xlsxReader(arrayBuffer){
+ const u=new Uint8Array(arrayBuffer),v=new DataView(arrayBuffer),dec=new TextDecoder(),u16=i=>v.getUint16(i,true),u32=i=>v.getUint32(i,true),index=new Map();
+ let e=u.length-22;
+ while(e>=0&&e>=u.length-65557&&u32(e)!==0x06054b50)e--;
+ if(e<0||e<u.length-65557)throw Error('Choose an unencrypted .xlsx workbook or use a CSV.');
+ let n=u16(e+10),i=u32(e+16);
+ if(n>5000)throw Error('Please use a smaller workbook or a CSV.');
+ for(let k=0;k<n;k++){
+  if(u32(i)!==0x02014b50)throw Error('Could not read this Excel file. Try a CSV instead.');
+  let len=u16(i+28),name=dec.decode(u.subarray(i+46,i+46+len));
+  index.set(name,{mode:u16(i+10),size:u32(i+24),packed:u32(i+20),offset:u32(i+42)});
+  i+=46+len+u16(i+30)+u16(i+32);
+ }
+ async function xml(name){
+  const r=index.get(name);
+  if(!r)throw Error('This workbook layout is unsupported. Please use CSV.');
+  const cap=12*1024*1024;
+  if(r.size>cap||![0,8].includes(r.mode))throw Error('This sheet is too large for the preview. Use a smaller CSV or a screenshot.');
+  let j=r.offset+30+u16(r.offset+26)+u16(r.offset+28);
+  let data=u.subarray(j,j+r.packed);
+  if(r.mode===8){
+   let stream=new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();
+   let out=new Uint8Array(r.size),pos=0;
+   while(true){let {done,value}=await stream.read();if(done)break;if(pos+value.length>out.length){await stream.cancel();throw Error('Corrupt workbook.')}out.set(value,pos);pos+=value.length}
+   data=out;
+  }
+  const source=dec.decode(data);
+  if(data.length>cap||/<!DOCTYPE|<!ENTITY/i.test(source))throw Error('Unsupported workbook.');
+  const doc=new DOMParser().parseFromString(source,'application/xml');
+  if(doc.getElementsByTagName('parsererror').length)throw Error('Could not read the worksheet XML.');
+  return doc;
+ }
+ const all=(el,name)=>Array.from(el.getElementsByTagNameNS('*',name)),attr=(el,k)=>el.getAttribute(k)||'';
+ const rich=el=>all(el,'t').map(t=>t.textContent).join('').slice(0,130);
+ async function open(){
+  const wb=await xml('xl/workbook.xml'),rels=await xml('xl/_rels/workbook.xml.rels');
+  const paths=new Map(all(rels,'Relationship').filter(r=>attr(r,'TargetMode')!=='External').map(r=>[attr(r,'Id'),attr(r,'Target')]));
+  let sheets=[];
+  for(let s of all(wb,'sheet')){
+   if(['hidden','veryHidden'].includes(attr(s,'state')))continue;
+   let path=paths.get(attr(s,'r:id'))||'';
+   path=path.startsWith('/')?path.slice(1):'xl/'+path.replace(/^\.\//,'');
+   if(path.startsWith('xl/worksheets/')&&index.has(path))sheets.push({label:attr(s,'name'),path});
+  }
+  if(!sheets.length)throw Error('No readable visible worksheet found.');
+  let strings=index.has('xl/sharedStrings.xml')?all(await xml('xl/sharedStrings.xml'),'si').map(rich):[];
+  async function preview(num){
+   let doc=await xml(sheets[num].path),result=[],hidden=new Set(),widest=0;
+   for(let col of all(doc,'col'))if(['1','true'].includes(attr(col,'hidden')))for(let j=Math.max(1,+attr(col,'min'));j<=Math.min(+attr(col,'max'),10);j++)hidden.add(j-1);
+   for(let row of all(doc,'row')){
+    if(['1','true'].includes(attr(row,'hidden')))continue;
+    let line=Array(10).fill(''),next=0;
+    for(let c of all(row,'c')){
+     let letters=(attr(c,'r').match(/^[A-Z]+/)||[''])[0],at=letters?Array.from(letters).reduce((t,a)=>t*26+a.charCodeAt(0)-64,0)-1:next;
+     next=at+1;
+     if(at>=10||hidden.has(at))continue;
+     let t=attr(c,'t'),value=all(c,'v')[0]?.textContent??'';
+     if(t==='s')value=value===''?'':strings[+value]||'';
+     if(t==='inlineStr')value=rich(c);
+     if(t==='b')value=value==='1'?'TRUE':'FALSE';
+     if(value.length){line[at]=value.slice(0,130);widest=Math.max(widest,at+1)}
+    }
+    if(line.some(x=>x.trim()))result.push(line);
+    if(result.length>=16)break;
+   }
+   return result.map(row=>row.slice(0,widest).filter((v,i)=>!hidden.has(i)));
+  }
+  return {names:sheets.map(s=>s.label),preview};
+ }
+ return open();
+}
+
+const siteTemplate="\u003c!doctype html>\n\u003chtml lang=\"en\">\n\u003chead>\n\u003cmeta charset=\"utf-8\">\n\u003cmeta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n\u003ctitle>Alexander Woolridge — Engineering Portfolio\u003c/title>\n\u003cmeta name=\"description\" content=\"Industrial engineering at Cal Poly San Luis Obispo. Explore Alexander Woolridge's production planning, interactive models, and data analysis projects.\">\n\u003cstyle>\n:root{--ink:#191c20;--line:#dce0e1;--gray:#59636a;--orange:#f4511e;--paper:#f8f9f8;--mono:Consolas,'Liberation Mono',monospace}\n*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:20px}\nbody{margin:0;color:var(--ink);background:var(--paper);font:16px/1.5 'Helvetica Neue',Arial,sans-serif;-webkit-font-smoothing:antialiased}\nbutton,select,input{color:inherit;font:inherit;cursor:pointer}a{color:inherit;text-decoration:none}button{background:none;border:none;padding:0}button:focus-visible,a:focus-visible,canvas:focus-visible{outline:3px solid #f4511e77;outline-offset:4px}svg{vertical-align:middle}h1,h2,h3,p{margin:0}h1,h2,h3{line-height:1.08;letter-spacing:-.055em}h2{font-size:clamp(32px,3vw,44px)}h3{font-size:clamp(21px,1.7vw,25px)}\n.wrap{max-width:1240px;width:89%;margin:auto}.row,nav,.links,.btn,.logo,.controls,.filters,.meta,footer{display:flex;align-items:center;gap:12px}.row,nav,.controls,footer{justify-content:space-between}header{border-bottom:1px solid var(--line)}nav{height:78px}.logo{gap:18px;font-weight:600;font-size:13px}.logo span{padding-left:18px;border-left:1px solid #bec6ca}.links{gap:32px;font-size:14px}.links a:hover,footer a:hover{color:var(--orange)}.git,.controls button,.close{border:1px solid #ccd3d6;border-radius:8px;padding:9px 15px;display:inline-flex;align-items:center;gap:8px}.controls button:hover,.close:hover{background:#e6eaeb}\n.hero{display:grid;grid-template-columns:44% 56%;align-items:center;padding:clamp(31px,3.6vw,56px) 0}\n.kicker,.meta,.eyeline{font:11px/1.4 var(--mono);text-transform:uppercase;letter-spacing:1.1px;color:#59636b}\n.kicker{display:flex;gap:10px;align-items:center;margin-bottom:21px}.kicker:before{content:'';width:25px;height:2px;background:var(--orange)}\nh1{font-size:clamp(62px,7.47vw,106px);letter-spacing:-.078em;line-height:.96;margin-left:-.045em}h1 span{color:var(--orange)}\n.hero p{max-width:425px;color:var(--gray);font-size:clamp(17px,1.42vw,20px);letter-spacing:-.32px;margin:23px 0 27px}\n.btn{border-radius:8px;display:inline-flex;gap:18px;padding:14px 20px;color:#fff;background:var(--ink);font-size:14px;font-weight:600}.btn:hover{background:#3a434b}\n.stage{aspect-ratio:750/495;position:relative;isolation:isolate}.stage:before,.stage:after{content:'';position:absolute;z-index:-2;pointer-events:none}.stage:before{inset:-2%;background:radial-gradient(#98a3ad 0.8px,transparent 1px) 0 0/17px 17px;mask-image:radial-gradient(#000 28%,transparent 77%);opacity:.5}.stage:after{width:78%;left:11%;height:11%;bottom:2%;background:radial-gradient(ellipse,#37445633,transparent 70%);filter:blur(8px);transform:rotate(-6deg)}\n.stage canvas,.annot,.guide{display:block;position:absolute;width:100%;height:100%;inset:0}.stage canvas{cursor:grab;touch-action:none}.stage canvas:active{cursor:grabbing}.annot,.guide{pointer-events:none}.guide{z-index:-1}.annot text{font:12px var(--mono);letter-spacing:1.3px;fill:#54606a}.annot circle{fill:#f4511e;stroke:white;stroke-width:1.2}.moved .annot,.moved .guide{display:none}\n.controls{padding:8px 4% 0 7%;font-size:12px}.controls>span{color:#637079}.controls button{background:white;padding:8px 11px}.controls div{display:flex;gap:7px}.controls .reset{font-size:18px;line-height:1}.viewer{min-width:0}.modelname{font:11px var(--mono);text-align:center;color:#59636b;margin-top:8px;overflow-wrap:anywhere}\n#projects{border-top:1px solid var(--line);padding-top:34px}.head{margin-bottom:26px;flex-wrap:wrap;gap:17px}.filters{gap:4px;flex-wrap:wrap}.filters button{font-size:13px;color:#5c656d;padding:9px 15px;border-radius:25px}.filters button:hover{background:#e9eded}.filters button[aria-pressed=true]{color:#fff;background:var(--ink)}\n#gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:38px 23px}.project{align-self:start;text-align:left;min-width:0;overflow-wrap:anywhere}\n.art{aspect-ratio:1.57;border-radius:13px;overflow:hidden;position:relative;background:#e5eaec}.art>*{display:block;width:100%;height:100%;object-fit:cover;transition:transform .35s}.art.dark{background:radial-gradient(ellipse at 30% 0,#515862,#252c34 52%,#14181f)}\n.project:hover .art>*{transform:scale(1.055)}.project:hover .arr{color:var(--orange)}.arr{font-size:22px;line-height:1}.meta{gap:9px;margin:18px 0 8px;font-size:10.5px}.meta em{color:#ac4218;background:#fbece4;border-radius:4px;padding:2px 5px;font-style:normal}.project p{font-size:14px;line-height:1.54;margin-top:9px;color:var(--gray)}\n#about{display:grid;grid-template-columns:35% 65%;border-block:1px solid var(--line);margin-top:74px;padding:62px 0}.bio{max-width:700px}.bio p{font-size:clamp(19px,1.8vw,25px);letter-spacing:-.65px}.bio p+p{font-size:16px;color:var(--gray);margin-top:16px;letter-spacing:-.17px}\n.tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:22px}.tags span{background:#ffffffa8;border:1px solid var(--line);border-radius:6px;padding:7px 12px;font-size:13px;overflow-wrap:anywhere}footer{font-size:13px;color:var(--gray);padding:28px 0 35px}\ndialog{border:1px solid var(--line);border-radius:18px;max-height:91dvh;width:min(710px,95%);padding:0;color:inherit;overflow:auto;box-shadow:0 28px 100px #0b142637}dialog::backdrop{background:#0b182776;backdrop-filter:blur(5px)}body:has(dialog[open]){overflow:hidden}.bar{position:sticky;top:0;padding:15px 24px;border-bottom:1px solid var(--line);background:#fffffff7;z-index:2}.close{font-size:22px;padding:2px 11px}\n#body{padding:27px;overflow-wrap:anywhere}#body h2{font-size:34px;margin-bottom:12px}#body h3{font-size:20px;margin:20px 0 8px}#body p{font-size:15px;color:var(--gray);margin:12px 0;line-height:1.65;white-space:pre-line}#body .note{font-size:12px}\n.panel{background:#f6f8f9;border:1px solid #e0e6e8;padding:20px;margin:21px 0;border-radius:12px;font-size:14px}.panel .controls{padding-inline:0}.panel input,.panel select{width:100%;accent-color:#ef511e;margin:14px 0}.panel select{padding:11px;border:1px solid #d1d7db;border-radius:7px;background:white}\noutput{font-size:21px;font-weight:600;letter-spacing:-.8px}.report{background:#e6f1eb;color:#27503d;padding:14px;border-radius:7px;margin-top:15px}.scroll{overflow:auto;max-height:420px}table{font-size:13px;border-collapse:collapse;width:100%;text-align:left}td,th{padding:10px 7px;white-space:nowrap;border-bottom:1px solid #dce2e5}th{color:#4f5b63;font-weight:600}#graph{width:100%;display:block}.largeimg{width:100%;height:auto;max-height:560px;object-fit:contain;border-radius:10px;background:#f3f6f6;margin:12px 0}.actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:21px}.strip{height:14px;margin:8px 0 18px;border-radius:4px;background:#e0e5e5;overflow:hidden}.strip div{height:100%;background:#39836c}\n@media(max-width:1030px){.wrap{width:91%}.hero p{max-width:330px;font-size:17px}.filters button{padding:9px 12px}.controls{padding-inline:2%}.annot text{font-size:14px}}\n@media(max-width:850px){#gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:31px 18px}.kicker{font-size:10px;letter-spacing:.55px}.hero{padding:40px 0}.hero p{font-size:16px;padding-right:8px}.links{gap:20px}nav{height:68px}.controls{font-size:11px}.controls button{padding:7px 10px}}\n@media(max-width:690px){.wrap{width:89%}.logo span{display:none}.logo svg{width:48px}.links{gap:16px;font-size:13px}.git{padding:7px 10px}nav{height:65px}.hero{display:flex;flex-direction:column;align-items:stretch;padding:37px 0 29px;gap:22px}h1{font-size:clamp(48px,15.7vw,91px)}.hero p{max-width:430px;font-size:17px;margin:18px 0 23px}.controls{padding:9px 0 0}.annot text{font-size:16px}.filters button{font-size:12px;padding:8px 11px}#projects{padding-top:27px}.head{margin-bottom:20px}#about{display:block;margin-top:50px;padding:36px 0}#about h2{margin-bottom:20px}footer{flex-wrap:wrap;font-size:12px}.panel{padding:14px}#body{padding:20px 17px}#body h2{font-size:29px}.bar{padding:12px 16px}}\n@media(max-width:545px){#gallery{grid-template-columns:1fr}.project h3{font-size:24px}.panel .controls{gap:3px;font-size:10px}}\n@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}\n\u003c/style>\n\u003c/head>\n\u003cbody id=\"top\">\n\u003cheader>\u003cnav class=\"wrap\">\u003ca class=\"logo\" href=\"#top\" aria-label=\"Alexander Woolridge home\">\u003csvg width=\"57\" height=\"37\" viewBox=\"0 0 64 38\" aria-hidden=\"true\">\u003cpath d=\"M0 34 14 4h8l13 30h-9L18 14 9 34Zm25-30h8l7 19 4-10 4 10 7-19h9L52 34h-8l-4-10-4 10Z\" fill=\"#191c20\"/>\u003cpath d=\"M13.2 34 18 23l4.5 11Z\" fill=\"#f4511e\"/>\u003c/svg>\u003cspan>Engineering Portfolio\u003c/span>\u003c/a>\u003cdiv class=\"links\">\u003ca href=\"#projects\">Projects\u003c/a>\u003ca href=\"#about\">About\u003c/a>\u003ca class=\"git\" href=\"https://github.com/Adbuisani\" target=\"_blank\" rel=\"noopener noreferrer\">GitHub ↗\u003c/a>\u003c/div>\u003c/nav>\u003c/header>\n\u003cmain class=\"wrap\">\n\u003csection class=\"hero\">\u003cdiv>\u003cdiv class=\"kicker\">Cal Poly San Luis Obispo\u003c/div>\u003ch1>Alexander\u003cbr>Woolridge\u003cspan>.\u003c/span>\u003c/h1>\u003cp>Industrial engineering student exploring mechanical design, data analysis, and machine learning.\u003c/p>\u003ca href=\"#projects\" class=\"btn\">View projects \u003cspan>↓\u003c/span>\u003c/a>\u003c/div>\u003cdiv id=\"hero\" class=\"viewer\">\u003c/div>\u003c/section>\n\u003csection id=\"projects\">\u003cdiv class=\"row head\">\u003ch2>Selected projects\u003c/h2>\u003cdiv id=\"filters\" class=\"filters\" aria-label=\"Filter projects\">\u003c/div>\u003c/div>\u003cdiv id=\"gallery\">\u003c/div>\u003c/section>\n\u003csection id=\"about\">\u003cdiv>\u003cdiv class=\"kicker\">About me\u003c/div>\u003ch2>Behind the work.\u003c/h2>\u003c/div>\u003cdiv class=\"bio\">\u003cp>I'm Alexander, an industrial engineering student at Cal Poly San Luis Obispo, class of 2030. I'm interested in how mechanical design and data can improve the way we make things.\u003c/p>\u003cp>My coursework has taken me from planning ingredient purchases for a production line to analyzing filling consistency and automating Excel reports. I'm also exploring 3D modeling and machine learning as tools for solving engineering problems.\u003c/p>\u003cdiv class=\"tags\">\u003cspan>SOLIDWORKS\u003c/span>\u003cspan>Excel\u003c/span>\u003cspan>VBA\u003c/span>\u003cspan>Excel Solver\u003c/span>\u003cspan>Data analysis\u003c/span>\u003cspan>Manufacturing\u003c/span>\u003c/div>\u003c/div>\u003c/section>\n\u003cfooter>\u003cspan>© 2026 Alexander Woolridge\u003c/span>\u003ca href=\"#top\">Back to top ↑\u003c/a>\u003c/footer>\n\u003c/main>\n\u003cdialog id=\"modal\" aria-labelledby=\"title\">\u003cdiv class=\"row bar\">\u003cspan class=\"eyeline\" id=\"category\">\u003c/span>\u003cbutton class=\"close\" id=\"close\" aria-label=\"Close\">×\u003c/button>\u003c/div>\u003cdiv id=\"body\">\u003c/div>\u003c/dialog>\n\u003cscript id=\"portfolioData\" type=\"application/json\">__PROJECTS__\u003c/script>\n\u003cscript>\n'use strict';\nconst TAU=2*Math.PI;\nfunction bearing(cv, yaw=.90,pitch=.43,split=1,roll=.06,quality=1,model=null){\n const W=cv.width,H=cv.height,ctx=cv.getContext(\"2d\"),im=ctx.createImageData(W,H),buf=im.data,z=new Float32Array(W*H).fill(-1e4);\n const {sin,cos,sqrt,abs,max,min,pow}=Math,a=sin(yaw),b=cos(yaw),c=sin(pitch),d=cos(pitch),Z=[-d*a,c*a,b],f=split*1.56\n function bound(q){\n  let r=sqrt(max(0,1-q*q)),A=r*1.2+.265*abs(q),B=r*.725+.265*abs(q);\n  let lo=min(-f*q-A,f*q-B,-1.04),hi=max(-f*q+A,f*q+B,1.04)\n  return [(lo+hi)/2,hi-lo+.23]\n }\n let [dx,w]=bound(Z[0]),[dy,h]=bound(Z[1])\n const s=model?min(W,H)/3.2:min(W/max(3.05+1.08*split,w),H/max(2.87+.42*split,h)),Cx=W/2-s*dx,Cy=H/2-s*dy\n function pt(r,t,h,dr,dh,rr=0,tt=0,ao=1) {\n  let x=r*cos(t)+rr*cos(tt),y=r*sin(t)+rr*sin(tt),nx=dr*cos(t),ny=dr*sin(t);\n  return [Cx+s*(x*c-y*d*b-h*d*a),Cy+s*(x*d+y*c*b+h*c*a),-y*a+h*b,nx*c-ny*d*b-dh*d*a,nx*d+ny*c*b+dh*c*a,-ny*a+dh*b,ao];\n }\n let mat;\n function tri(A,B,C){\n  let x0=A[0],y0=A[1],x1=B[0]-x0,y1=B[1]-y0,x2=C[0]-x0,y2=C[1]-y0,det=x1*y2-y1*x2;\n  if(abs(det)\u003c.000001)return;\n  let xlo=max(0,Math.ceil(min(x0,B[0],C[0]))),xhi=min(W-1,Math.floor(max(x0,B[0],C[0]))),ylo=max(0,Math.ceil(min(y0,B[1],C[1]))),yhi=min(H-1,Math.floor(max(y0,B[1],C[1])));\n  for(let y=ylo;y\u003c=yhi;y++){\n   let u=((xlo-x0)*y2-(y-y0)*x2)/det,v=((y-y0)*x1-(xlo-x0)*y1)/det;\n   for(let x=xlo;x\u003c=xhi;x++,u+=y2/det,v-=y1/det){\n    let w=1-u-v;if(u\u003c-.00001||v\u003c-.00001||w\u003c-.00001)continue;\n    let i=x+y*W,D=w*A[2]+u*B[2]+v*C[2];if(D\u003c=z[i])continue;z[i]=D;\n    let X=w*A[3]+u*B[3]+v*C[3],Y=w*A[4]+u*B[4]+v*C[4],N=w*A[5]+u*B[5]+v*C[5],l=1/sqrt(X*X+Y*Y+N*N);\n    X*=l;Y*=l;N*=l;\n    let ao=w*A[6]+u*B[6]+v*C[6];\n    let rx=2*X*N,ry=2*Y*N,rz=2*N*N-1;\n    let sky=ry-.26*rx+.14*rz;\n    let grain=(((Math.imul(i,2654435761)>>>12)&255)/255-.5)*.033;\n    let k=.42-.32*sky+.14*rx-.025*rz;\n    k+=.5*Math.exp(-((sky+.54)**2)/.042)-.32*Math.exp(-((sky-.005)**2)/.024)+.62*Math.exp(-((sky-.7)**2)/.035);\n    k+=.22*Math.exp(-((rx+rz*.42+.05)**2)/.009)-.18*Math.exp(-((rx-rz*.21-.12)**2)/.025);\n    if(mat===3 || mat===4){\n      let e=ry-.21*rx-.12*rz;\n      k=.4-.33*e+.07*rx+.12*rz;\n      k-=.5*Math.exp(-((e-.19)**2)/.1);\n      k+=.57*Math.exp(-((e-.72)**2)/.08)+.35*Math.exp(-((e+.61)**2)/.022);\n      if(ry\u003c-.15 && abs(rx+.21+ry*.18)\u003c.16) k+=.43;\n      if(rx\u003c-.6 && ry>-.42 && ry\u003c.28) k*=.33;\n      k*=.62+.38*N;\n      if(mat===4) k*=.6;\n    }else if(abs(X*Z[0]+Y*Z[1]+N*Z[2])>.9999 && Math.abs(b)>.001){\n      let A=(x-Cx)/s-Z[0]*D/b, B=(y-Cy)/s-Z[1]*D/b;\n      k=.65+.23*sin(Math.atan2(B,A)*2+1.1)+.11*sin(Math.atan2(B,A)*4+.45)+.09*sin(Math.atan2(B,A)*6);\n    }\n    if(mat===5)k=.52+.18*k-.24*X-.23*Y+.06*N; k=max(.07,k*.99+grain);\n    let r,g,bl;\n    if(mat===1){\n       k=.76-.4*Y-.18*X+.13*N+grain;let e=pow(max(0,-ry*.77-rx*.44+rz*.46),14)*100;\n       r=260*k+e;g=85*k*k+e;bl=4*k+e;\n    }else{\n       if(mat===2)k*=.32;\n       r=k*244;g=k*250;bl=k*254+6;\n    }\n    i*=4;buf[i]=r*ao;buf[i+1]=g*ao;buf[i+2]=bl*ao;buf[i+3]=255;\n   }\n  }\n }\n function mesh(m,n,f){\n   let row=[];\n   for(let j=0;j\u003c=n;j++){\n    let p=[];\n    for(let i=0;i\u003c=m;i++){\n     p[i]=f(i/m,j/n);if(i&&j){tri(row[i-1],row[i],p[i]);tri(p[i],p[i-1],row[i-1]);}\n    }row=p;\n   }\n }\n function lathe(profile,offset,material=0){\n  for(let j=0;j\u003cprofile.length-1;j++){\n   let [r,h,o=1,m=material]=profile[j],[R,H,O=1]=profile[j+1],len=Math.hypot(R-r,H-h);\n   mat=m;mesh(128*quality,1,(u,v)=>pt(v?R:r,TAU*u,(v?H:h)+offset,(H-h)/len,(r-R)/len,0,0,v?O:o))\n  }\n }\n if(model){\n   mat=5;\n   let {hypot}=Math;\n   function point(i){\n     let x=model[i],y=model[i+1],h=model[i+2];\n     return [Cx+s*(x*c-y*d*b-h*d*a),Cy+s*(x*d+y*c*b+h*c*a),-y*a+h*b];\n   }\n   for(let i=0;i\u003cmodel.length;i+=9){\n     let A=point(i),B=point(i+3),C=point(i+6);\n     let x=B[0]-A[0],y=B[1]-A[1],h=(B[2]-A[2])*s,u=C[0]-A[0],v=C[1]-A[1],w=(C[2]-A[2])*s;\n     let X=y*w-h*v,Y=h*u-x*w,N=x*v-y*u,l=hypot(X,Y,N)*Math.sign(N);\n     if(!l)continue;\n     for(let P of [A,B,C])P.push(X/l,Y/l,N/l,1)\n     tri(A,B,C)\n   }\n   ctx.putImageData(im,0,0);return\n }\n\n lathe([[1.18,-.26],[1.2,-.235],[1.2,.235],[1.17,.265],[1.154,.265],[1.15,.261,.7],[1.147,.265],[1.144,.26,.8],[1.14,.265],[1.045,.265],[1.042,.259,.6],[1.039,.265],[1.032,.265],[1.03,.261,.48],[1.028,.265],[1.012,.265],[.996,.25],[.996,.21,.78],[1.01,.2,.5,2],[1.01,.18,.4],[.99,.17,.8],[.99,.12,.8],[1.026,.067,.7],[1.04,0,.55],[1.026,-.067,.73],[.99,-.12,.82],[.99,-.235,.8],[1.015,-.26],[1.18,-.26]],-f);\n lathe([[.701,-.26],[.725,-.236],[.725,-.12],[.69,-.067,.85],[.675,0,.62],[.69,.067,.8],[.725,.12],[.725,.17],[.71,.18,.65,2],[.71,.20,.6],[.725,.208],[.725,.24],[.70,.265],[.66,.265],[.656,.26,.75],[.65,.265],[.494,.265],[.466,.238],[.466,-.232,.62],[.494,-.26],[.701,-.26]],f);\n let n=11,L=TAU/n;\n mat=1;\n for(let i=0;i\u003cn;i++){\n  let t=i*L+roll;\n  for(let side of [-1,1]){\n   let map=(u,v,type)=>{\n     let alpha=(u-.5)*L, w=alpha*.858, h=sqrt(max(.0028,.2**2-w*w)),R=type===0?.934:.783;\n     let phi=Math.asin(min(.999,max(-.999,w/.2)));\n     if(type===2){\n       R=.783+v*.151;\n       let P=pt(R,t+alpha,side*h,0,side*cos(phi),0,0,.99),F=pt(0,t+alpha+Math.PI/2,0,sin(phi),0);\n       for(let j=3;j\u003c6;j++)P[j]+=F[j];\n       return P\n     }\n     return pt(R,t+alpha,side*v*h,type===0?1:-1,0,0,0,.83+v*.17)\n   };\n   for(let j=0;j\u003c3;j++)mesh(32,1,(u,v)=>map(u,v,j))\n  }\n  mat=4;\n  for(let side of [-1,1])mesh(12,5,(u,v)=>pt(.035*sin(Math.PI*v),u*TAU,side*.051+.016*cos(Math.PI*v),sin(Math.PI*v),cos(Math.PI*v),.858,t+L/2))\n  mat=1;\n }\n mat=3;\n for(let i=0;i\u003cn;i++)mesh(40*quality,24*quality,(u,v)=>pt(.179*sin(Math.PI*v),u*TAU,.179*cos(Math.PI*v),sin(Math.PI*v),cos(Math.PI*v),.858,i*L+roll))\n ctx.putImageData(im,0,0)\n}\n\nconst recipe=[['Roasted peanuts',30,1,5],['Roasted almonds',20,2,7],['Raisins',20,3,6],['Dried cranberries',10,3,6],['Dark chocolate chips',10,4,8],['Pumpkin seeds',10,5,5]]\nconst weights=[59,68,70,76,84,83,94,97,104,105,113,118,121]\nconst times=weights.map((_,i)=>.6+i*.05)\nconst sum=a=>a.reduce((n,v)=>n+v,0)\nconst mean=a=>sum(a)/a.length\nconst slope=sum(times.map((x,i)=>(x-mean(times))*(weights[i]-mean(weights))))/sum(times.map(x=>(x-mean(times))**2))\nconst predict=x=>mean(weights)+slope*(x-mean(times))\n\nfunction wave(cv){\n const ctx=cv.getContext('2d')\n ctx.scale(cv.width/480,cv.height/300)\n let bg=ctx.createLinearGradient(0,0,300,265)\n bg.addColorStop(0,'#101d37');bg.addColorStop(1,'#080f1c')\n ctx.fillStyle=bg;ctx.fillRect(0,0,480,300)\n for(let i=0;i\u003c70;i++){\n   let t=i/69\n   ctx.beginPath()\n   let dots=[]\n   for(let j=0;j\u003c=112;j++){\n    let x=j*4.5-12\n    let y=93+t*166-76*Math.exp(-(((x-327+140*t)/86)**2))+39*Math.sin(x/72+4.9*t-.85)+16*Math.cos(x/30+4*t);\n    ctx.lineTo(x,y);dots.push([x,y])\n   }\n   ctx.lineWidth=.56;ctx.strokeStyle='hsla('+(212-22*t)+',100%,'+(58+9*t)+'%,.6)';ctx.stroke()\n   ctx.lineTo(500,350);ctx.lineTo(-10,350);ctx.fillStyle='#06122840';ctx.fill()\n   for(let [j,[x,y]] of dots.entries()){\n    ctx.beginPath();ctx.arc(x,y,.68+t*.49,0,6.29);\n    ctx.fillStyle='hsl('+(213-25*t)+' 99% '+(65+13*t+7*Math.cos(x/62))+'%)';ctx.fill()\n   }\n }\n}\n\nconst $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&\u003c>\"']/g,c=>({'&':'&amp;','\u003c':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[c]));\nconst {projects,featured}=JSON.parse($('portfolioData').textContent);\nconst isDemo=p=>['bearing','ml'].includes(p.kind);\nfunction bytes(s){let raw=atob(s),out=new Uint8Array(raw.length);for(let i=0;i\u003craw.length;i++)out[i]=raw.charCodeAt(i);return out}\nconst models=new WeakMap();\nfunction meshFor(p){\n if(!p||!p.mesh)return null;\n if(!models.has(p))models.set(p,Float32Array.from(new Int16Array(bytes(p.mesh).buffer),x=>x/23000));\n return models.get(p);\n}\nfunction viewer(el,p,hero=false){\n const model=meshFor(p);\n const label=model?esc(p.title):'Radial ball bearing demo';\n el.innerHTML=`\u003cdiv class=\"stage\">\n ${!model&&hero?'\u003csvg class=\"guide\" viewBox=\"0 0 750 495\" aria-hidden=\"true\">\u003cpath d=\"M21 421 720 117\" stroke=\"#a5adb4\" stroke-width=\"1\" stroke-dasharray=\"9 5 2 5\"/>\u003cpath d=\"M36 32h14m-7-7v14M696 32h14m-7-7v14M36 465h14m-7-7v14M696 465h14m-7-7v14\" fill=\"none\" stroke=\"#aab4ba\" stroke-width=\"1.4\"/>\u003c/svg>':''}\n \u003ccanvas tabindex=\"0\" aria-label=\"${label}. Drag or use the arrow keys to rotate. Press Home to reset.\">\u003c/canvas>\n ${!model&&hero?'\u003csvg class=\"annot\" viewBox=\"0 0 750 495\" aria-hidden=\"true\">\u003cpath d=\"M32 194h87l45 57M167 82h79l40 76M586 365 627 418H720\" fill=\"none\" stroke=\"#899198\"/>\u003ccircle cx=\"164\" cy=\"251\" r=\"4\"/>\u003ctext x=\"32\" y=\"183\">INNER RACE\u003c/text>\u003ccircle cx=\"286\" cy=\"158\" r=\"4\"/>\u003ctext x=\"167\" y=\"71\">BALL CAGE\u003c/text>\u003ccircle cx=\"586\" cy=\"365\" r=\"4\"/>\u003ctext x=\"720\" y=\"406\" text-anchor=\"end\">OUTER RACE\u003c/text>\u003c/svg>':''}\n \u003c/div>\u003cdiv class=\"controls\">\u003cspan>⟲ &nbsp;Drag to rotate\u003c/span>\u003cdiv>${model?'':'\u003cbutton class=\"toggle\">Assemble\u003c/button>'}\u003cbutton class=\"reset\" aria-label=\"Reset model\">↺\u003c/button>\u003c/div>\u003c/div>${hero?'\u003cdiv class=\"modelname\">'+label+'\u003c/div>':''}`;\n const cv=el.querySelector('canvas'),toggle=el.querySelector('.toggle'),reset=el.querySelector('.reset');\n let yaw=.9,pitch=.41,initial=hero&&!model?1:0,split=initial,target=initial,drag,raf=0,animation=0,refine;\n function draw(quick=false){\n  if(!el.isConnected)return;\n  let w=quick?435:Math.min(1330,Math.max(740,Math.round(cv.getBoundingClientRect().width*2)));\n  if(cv.width!==w){cv.width=w;cv.height=Math.round(w*.66)}\n  bearing(cv,yaw,pitch,split,.04,quick?.5:1,model);\n  el.classList.toggle('moved',Math.abs(yaw-.9)>.003||Math.abs(pitch-.41)>.003||split\u003c.999);\n  if(toggle)toggle.textContent=target?'Assemble':'Explode';\n }\n function schedule(){\n  if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw(true)});\n  clearTimeout(refine);refine=setTimeout(()=>{if(!drag&&!animation)draw()},160);\n }\n cv.onpointerdown=e=>{if(e.button===0){cv.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,yaw,pitch,e.pointerId]}};\n cv.onpointermove=e=>{if(drag&&drag[4]===e.pointerId){yaw=drag[2]+(e.clientX-drag[0])*.012;pitch=drag[3]+(e.clientY-drag[1])*.012;schedule()}};\n cv.onlostpointercapture=cv.onpointerup=cv.onpointercancel=e=>{if(drag&&drag[4]===e.pointerId){drag=null;cancelAnimationFrame(raf);raf=0;clearTimeout(refine);draw()}};\n cv.onkeydown=e=>{if(e.key==='Home'){e.preventDefault();reset.click()}else if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();yaw+=.15*((e.key==='ArrowRight')-(e.key==='ArrowLeft'));pitch+=.15*((e.key==='ArrowDown')-(e.key==='ArrowUp'));schedule()}};\n if(toggle)toggle.onclick=()=>{\n  target=1-target;cancelAnimationFrame(animation);\n  if(matchMedia('(prefers-reduced-motion: reduce)').matches){animation=0;split=target;draw();return}\n  let start=performance.now(),from=split;\n  function frame(now){if(!el.isConnected)return;let t=Math.min(1,(now-start)/500);split=from+(target-from)*t*t*(3-2*t);draw(t\u003c1);animation=t\u003c1?requestAnimationFrame(frame):0}\n  animation=requestAnimationFrame(frame)\n };\n reset.onclick=()=>{cancelAnimationFrame(animation);animation=0;yaw=.9;pitch=.41;split=target=initial;draw()};\n draw();\n}\nfunction graphic(p){\n if(p.image)return '\u003cimg alt=\"\" src=\"'+esc(p.image)+'\">';\n if(p.mesh||['bearing','ml'].includes(p.kind))return '\u003ccanvas width=\"750\" height=\"478\" aria-hidden=\"true\">\u003c/canvas>';\n let scene='',bg='#d4e5d9';\n if(p.table||p.kind==='plan'){\n const t=p.table||[['Ingredient','Share','kg'],...recipe.map(([name,x])=>[name,x+'%',(x/10).toFixed(1)])];\n scene=`\u003cg transform=\"translate(49 46) rotate(-8 190 120)\">\u003crect width=\"390\" height=\"272\" rx=\"10\" y=\"8\" fill=\"#8ead9c\" opacity=\".43\"/>\u003crect width=\"390\" height=\"272\" rx=\"10\" fill=\"white\"/>\u003cpath d=\"M10 0H380Q390 0 390 10V47H0V10Q0 0 10 0\" fill=\"#186044\"/>\u003crect x=\"14\" y=\"11\" width=\"24\" height=\"24\" rx=\"3\" fill=\"#fff\"/>\u003cpath d=\"M20 16 32 30M32 16 20 30\" stroke=\"#20724e\" stroke-width=\"3\"/>\u003ctext x=\"51\" y=\"29\" font-size=\"15\" font-weight=\"600\" fill=\"white\">${esc(p.title.slice(0,32))}\u003c/text>\n ${t.slice(0,7).map((r,i)=>`\u003cg transform=\"translate(0 ${47+31*i})\">\u003crect width=\"390\" height=\"31\" fill=\"${!i?'#dcece1':i%2?'#fff':'#f0f7f1'}\"/>${r.slice(0,3).map((v,j)=>`\u003ctext x=\"${[14,178,338][j]}\" y=\"20\" font-size=\"12\" fill=\"#2d5140\">${esc(String(v).slice(0,[21,10,6][j]))}\u003c/text>`).join('')}${i&&p.kind==='plan'?'\u003crect x=\"222\" y=\"9\" height=\"13\" width=\"'+recipe[i-1][1]*3.4+'\" fill=\"#4f9e76\"/>':''}\u003c/g>`).join('')}\n \u003cpath d=\"M164 47V264M211 47V264M326 47V264\" stroke=\"#d4e5d8\"/>\u003crect x=\"211\" y=\"78\" width=\"115\" height=\"31\" fill=\"none\" stroke=\"#238455\" stroke-width=\"2\"/>\u003c/g>`;\n }else if(p.kind==='pantry'){\n  bg='#e8e4dc';scene='\u003crect x=\"38\" y=\"36\" width=\"404\" height=\"234\" fill=\"white\" rx=\"12\"/>\u003ctext x=\"62\" y=\"71\" fill=\"#274236\" font-size=\"16\" font-weight=\"bold\">Campus pantry\u003c/text>'+[0,1].map(i=>`\u003cg transform=\"translate(${i?335:145} 154)\">\u003ccircle r=\"53\" fill=\"none\" stroke=\"#e9b690\" stroke-width=\"22\"/>\u003ccircle r=\"53\" fill=\"none\" transform=\"rotate(-90)\" stroke=\"#357b68\" stroke-width=\"22\" stroke-dasharray=\"${i?133.2:199.8} 333\"/>\u003ctext y=\"8\" text-anchor=\"middle\" font-size=\"26\" font-weight=\"600\" fill=\"#30463d\">${i?15:5}\u003c/text>\u003ctext y=\"88\" text-anchor=\"middle\" font-size=\"14\" fill=\"#516457\">${i?'Items distributed':'Total visits'}\u003c/text>\u003c/g>`).join('');\n }else if(p.kind==='sensors'){\n  bg='#e3e8eb';\n  scene=Array.from({length:16},(_,i)=>`\u003cg transform=\"translate(${i*27-24} ${-i*9+218})\">\u003cpath d=\"M0 0 125 58\" stroke=\"#46515d\" stroke-width=\"25\" stroke-linecap=\"round\"/>\u003cpath d=\"M0 -3 125 55\" stroke=\"#8894a1\" stroke-width=\"17\" stroke-linecap=\"round\"/>\u003cpath d=\"M0 -6 125 52\" stroke=\"#c1cbd4\" stroke-width=\"3\"/>\u003cellipse cx=\"125\" cy=\"55\" rx=\"8\" ry=\"10\" fill=\"#374450\"/>\u003c/g>`).join('')+'\u003cpath d=\"M101 276 508 140V158L101 295Z\" fill=\"#4a5561\"/>'+[0,1].map(i=>`\u003cg transform=\"translate(${50+190*i} ${124-64*i})\">\u003cpath d=\"M0 0 62-20 117 6 55 27Z\" fill=\"#ff9966\"/>\u003cpath d=\"M0 0 55 27V91L0 64Z\" fill=\"#e55117\"/>\u003cpath d=\"M55 27 117 6V70L55 91Z\" fill=\"#b73b11\"/>\u003cpath d=\"M23 -8 78 19V83L90 79V15L35 -12Z\" fill=\"#ffd0aa\" opacity=\".72\"/>\u003c/g>`).join('')+'\u003cg transform=\"translate(205 25)\">\u003cpath d=\"M-10 107V16L54 45V137\" stroke=\"#28333d\" stroke-width=\"10\" fill=\"none\"/>\u003crect x=\"7\" y=\"12\" width=\"43\" height=\"32\" rx=\"4\" fill=\"#2b3542\"/>\u003ccircle cx=\"28\" cy=\"28\" r=\"6\" fill=\"#58dbcc\"/>\u003cpath d=\"M28 39 0 143H86Z\" fill=\"#18b6ba\" opacity=\".25\"/>\u003c/g>';\n }else{\n  bg='#e7e9ea';scene='\u003cg transform=\"translate(240 153)\">\u003ccircle r=\"94\" fill=\"#f7f9f9\" stroke=\"#a1abb2\"/>\u003ccircle r=\"64\" fill=\"none\" stroke=\"#56636c\"/>\u003cpath d=\"M-123 0H123M0 -123V123\" stroke=\"#8d9aa3\" stroke-dasharray=\"4 4\"/>\u003ccircle r=\"18\" fill=\"#f4511e\"/>\u003c/g>';\n }\n return '\u003csvg viewBox=\"0 0 480 306\" aria-hidden=\"true\">\u003crect width=\"480\" height=\"306\" fill=\"'+bg+'\"/>'+scene+'\u003c/svg>';\n}\nfunction gallery(cat='All'){\n for(let b of $('filters').children)b.setAttribute('aria-pressed',String(b.textContent===cat));\n $('gallery').replaceChildren();\n for(let p of projects.filter(x=>cat==='All'||x.cat===cat)){\n  const b=document.createElement('button');b.className='project';\n  b.innerHTML=`\u003cdiv class=\"art ${p.mesh||p.kind==='bearing'?'dark':''}\">${graphic(p)}\u003c/div>\u003cdiv class=\"meta\">${esc(p.cat)}${isDemo(p)?'\u003cem>Demo\u003c/em>':''}\u003c/div>\u003cdiv class=\"row\">\u003ch3>${esc(p.title)}\u003c/h3>\u003cspan class=\"arr\">↗\u003c/span>\u003c/div>\u003cp>${esc(p.summary)}\u003c/p>`;\n  $('gallery').append(b);b.onclick=()=>openProject(p);\n  let cv=b.querySelector('canvas');\n  if(cv){if(p.kind==='ml'&&!p.mesh)wave(cv);else bearing(cv,.63,.63,0,.2,1,meshFor(p))}\n }\n}\nconst modal=$('modal');\n$('close').onclick=()=>modal.close();\nmodal.addEventListener('close',()=>$('body').replaceChildren());\nmodal.onclick=e=>{if(e.target===modal){let r=modal.getBoundingClientRect();if(e.clientX\u003cr.left||e.clientX>r.right||e.clientY\u003cr.top||e.clientY>r.bottom)modal.close()}};\nfunction tableHTML(t){return '\u003cdiv class=\"scroll\">\u003ctable>'+t.map((r,i)=>'\u003ctr>'+r.map(v=>i?'\u003ctd>'+esc(v)+'\u003c/td>':'\u003cth>'+esc(v)+'\u003c/th>').join('')+'\u003c/tr>').join('')+'\u003c/table>\u003c/div>'}\nfunction openProject(p){\n $('category').textContent=p.cat+(isDemo(p)?' / Interactive demo':'');\n $('body').innerHTML=`\u003ch2 id=\"title\">${esc(p.title)}\u003c/h2>\u003cp>${esc(p.detail||p.summary)}\u003c/p>${p.image?'\u003cimg class=\"largeimg\" src=\"'+esc(p.image)+'\" alt=\"'+esc(p.title)+'\">':''}\u003cdiv id=\"interact\">\u003c/div>${p.table?'\u003cdiv class=\"panel\">'+tableHTML(p.table)+'\u003cp class=\"note\">Selected data preview\u003c/p>\u003c/div>':''}\n \u003cdiv class=\"tags\">${p.tags.split(',').filter(t=>t.trim()).map(t=>'\u003cspan>'+esc(t.trim())+'\u003c/span>').join('')}\u003c/div>\n \u003cdiv class=\"actions\">${p.workbook?'\u003cbutton class=\"btn\" id=\"workbook\">Download Excel workbook ↓\u003c/button>':''}${p.url&&/^https:\\/\\//i.test(p.url)?'\u003ca class=\"btn\" target=\"_blank\" rel=\"noopener noreferrer\" href=\"'+esc(p.url)+'\">View project ↗\u003c/a>':''}\u003c/div>`;\n modal.showModal();modal.scrollTop=0;\n if(p.workbook)$('workbook').onclick=()=>{\n  let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes(p.workbook)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=p.title.replace(/[^a-zA-Z0-9_-]+/g,'_')+'.xlsx';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);\n };\n let box=$('interact');\n if(p.mesh||p.kind==='bearing'){box.className='panel viewer';viewer(box,p);return}\n if(p.kind==='plan'){\n  box.className='panel';box.innerHTML='\u003cdiv class=\"row\">\u003clabel for=\"batch\">Batch size\u003c/label>\u003coutput id=\"kg\">\u003c/output>\u003c/div>\u003cinput id=\"batch\" type=\"range\" min=\"1\" max=\"100\" value=\"10\">\u003cdiv id=\"items\">\u003c/div>\u003cdiv class=\"report\" id=\"order\">\u003c/div>';\n  const update=()=>{let n=+$('batch').value;$('kg').textContent=n+' kg';$('items').innerHTML=tableHTML([['Ingredient','Share','Needed','Lead time'],...recipe.map(([name,pc,v,days])=>[name,pc+'%',(n*pc/100).toFixed(1)+' kg',days+' days'])]);$('order').textContent='Allow 8 days for '+(n*.1).toFixed(1)+' kg of chocolate. Supplier 03 provides both dried fruits, totaling '+(n*.3).toFixed(1)+' kg.'};\n  $('batch').oninput=update;update()\n }\n if(p.kind==='ml'){\n  box.className='panel';box.innerHTML='\u003cdiv class=\"row\">\u003clabel for=\"fill\">Fill time\u003c/label>\u003coutput id=\"seconds\">\u003c/output>\u003c/div>\u003cinput type=\"range\" min=\"60\" max=\"120\" value=\"90\" id=\"fill\">\u003csvg id=\"graph\" viewBox=\"0 0 500 255\" aria-label=\"Fill weights and fitted line\">\u003c/svg>\u003cdiv class=\"row\">Predicted package weight \u003coutput id=\"estimate\">\u003c/output>\u003c/div>';\n  const X=x=>51+(x-.6)/.6*423,Y=y=>212-(y-50)/80*188;\n  let backdrop='\u003ctext x=\"50\" y=\"14\" font-size=\"11\">Weight (g)\u003c/text>\u003ctext x=\"262\" y=\"249\" font-size=\"11\" text-anchor=\"middle\">Fill time (s)\u003c/text>';\n  for(let v=50;v\u003c=130;v+=20)backdrop+=`\u003cpath d=\"M51 ${Y(v)}H474\" stroke=\"#dce2e6\"/>\u003ctext x=\"40\" y=\"${Y(v)+4}\" text-anchor=\"end\" font-size=\"11\">${v}\u003c/text>`;\n  for(let i=0;i\u003c=6;i++)backdrop+=`\u003ctext x=\"${X(.6+i*.1)}\" y=\"231\" font-size=\"11\" text-anchor=\"middle\">${(.6+i*.1).toFixed(1)}\u003c/text>`;\n  backdrop+=`\u003cpath d=\"M51 ${Y(predict(.6))}L474 ${Y(predict(1.2))}\" stroke=\"#3269bf\" stroke-width=\"2\"/>`+times.map((x,i)=>`\u003ccircle cx=\"${X(x)}\" cy=\"${Y(weights[i])}\" r=\"4.5\" stroke=\"white\" fill=\"#3269bf\"/>`).join('');\n  const update=()=>{let t=+$('fill').value/100,g=predict(t);$('seconds').textContent=t.toFixed(2)+' s';$('estimate').textContent=g.toFixed(1)+' g';$('graph').innerHTML=backdrop+`\u003cpath d=\"M${X(t)} 212V${Y(g)}H51\" stroke=\"#ef5223\" fill=\"none\" stroke-dasharray=\"4 3\"/>\u003ccircle cx=\"${X(t)}\" cy=\"${Y(g)}\" r=\"7\" fill=\"#f4511e\" stroke=\"white\"/>`};\n  $('fill').oninput=update;update()\n }\n if(p.kind==='sensors'||p.kind==='pantry'){\n  let sensors=[['Vibration accelerometer','Mixer bearings and conveyor motors','Schedule a bearing inspection if vibration increases above baseline.'],['Temperature probe','Heat-seal jaws','Inspect seals from runs with abnormal temperatures.'],['Pressure transducer','Compressed-air line','Check for leaks or clogged filters when pressure falls.'],['Mass-flow sensor','Ingredient feeders','Compare proportions with the recipe and adjust feeder speeds.'],['Oxygen analyzer','Bags after nitrogen flushing','Test seals when residual oxygen increases.'],['Power meter','Mixer, conveyors, and packer','Compare kWh per kilogram and check idle loads.'],['Checkweigher','After bag sealing','Review underfilled bags and monitor the variation in weight.'],['Machine-vision camera','After labeling and sealing','Flag unreadable codes and visible seal defects.']];\n  let pantry=p.kind==='pantry',opts=pantry?['Pantry visits','Items distributed']:sensors.map(s=>s[0]);\n  box.className='panel';box.innerHTML='\u003clabel for=\"metric\">'+(pantry?'Compare by':'Explore a sensor')+'\u003c/label>\u003cselect id=\"metric\">'+opts.map((v,i)=>'\u003coption value=\"'+i+'\">'+v+'\u003c/option>').join('')+'\u003c/select>\u003cdiv id=\"result\">\u003c/div>';\n  const update=()=>{let i=+$('metric').value;$('result').innerHTML=pantry?(i?[6,9]:[3,2]).map((v,j)=>`\u003cdiv class=\"row\">College ${j?'B':'A'}\u003cb>${v} · ${i===j?60:40}%\u003c/b>\u003c/div>\u003cdiv class=\"strip\">\u003cdiv style=\"width:${i===j?60:40}%;background:${j?'#ee6131':'#39836c'}\">\u003c/div>\u003c/div>`).join('')+'\u003cdiv class=\"report\">'+(i?'College B accounts for 60% of the items distributed.':'College A accounts for 60% of all visits.')+'\u003c/div>':'\u003ch3>'+sensors[i][1]+'\u003c/h3>\u003cdiv class=\"report\">'+sensors[i][2]+'\u003c/div>'};\n  $('metric').onchange=update;update();\n }\n}\nfor(let cat of ['All','3D Models','Excel & Data','Machine Learning','Other']){\n if(cat!=='All'&&!projects.some(p=>p.cat===cat))continue;\n let b=document.createElement('button');b.textContent=cat;b.onclick=()=>gallery(cat);$('filters').append(b);\n}\nviewer($('hero'),projects.find(p=>p.id===featured&&p.mesh),true);\ngallery();\n// Keep section navigation inside the preview as well as on the public website.\nif(window.self!==window.top)document.addEventListener('click',event=>{\n const link=event.target.closest('a[href^=\"#\"]');\n if(!link)return;\n const section=document.getElementById(link.hash.slice(1));\n if(section){event.preventDefault();section.scrollIntoView({block:'start'})}\n});\n\n\u003c/script>\n\u003c/body>\n\u003c/html>\n";
+const initial={"version":1,"projects":[{"id":"plan","cat":"Excel & Data","kind":"plan","title":"Production planning","summary":"Using Excel Solver to plan a trail mix production run and manage material requirements.","detail":"I calculated purchasing quantities, ingredient costs, and leftovers in Excel. I used Solver to maximize taste scores while meeting budget, weight, and nutrition constraints.\n\nThe example below uses a sample recipe, fictional suppliers, and illustrative lead times.","tags":"Excel Solver, Linear programming, Supply planning","url":""},{"id":"bearing","cat":"3D Models","kind":"bearing","title":"Radial ball bearing","summary":"An interactive assembly with machined races, a ball cage, and eleven rolling elements.","detail":"Rotate the assembly and separate its components. The two races guide the rolling elements while the cage keeps the balls apart. This conceptual model was created for the site as a demonstration.","tags":"3D geometry, Mechanical assemblies, Visualization","url":""},{"id":"ml","cat":"Machine Learning","kind":"ml","title":"Fill weight prediction","summary":"A linear regression experiment relating fill time to package weight.","detail":"Can the time a filling machine runs predict the mass of a finished package? This demonstration fits a line to 13 simulated measurements. Real production data would require validation on unseen batches.","tags":"Linear regression, Prediction, Synthetic data","url":""},{"id":"sensors","cat":"Other","kind":"sensors","title":"Assembly line sensors","summary":"An IIoT monitoring plan for detecting production issues and tracking equipment performance.","detail":"For a trail mix assembly line, I explored eight sensors and the decisions their readings could support. I would pair readings with timestamps, equipment IDs, and batch IDs to trace problems to individual runs.","tags":"IIoT, Quality control, Process monitoring","url":""},{"id":"pantry","cat":"Excel & Data","kind":"pantry","title":"Campus pantry reporting","summary":"Comparing visit frequency with food distribution and automating reports using VBA.","detail":"I counted visits with COUNTIF, totaled distributed items with SUMIF, and looked up records with INDEX and MATCH. A VBA macro copied my selection as an image for reports.\n\nThis example uses five fictional visit records to show why I would track visits for staffing and item counts for stocking.","tags":"Excel, VBA, Reporting","url":""}],"featured":""};
+const $=id=>document.getElementById(id),modal=$('modal'),content=$('content'),key='aw-portfolio-v1',MiB=1024*1024;
+const cats=['3D Models','Excel & Data','Machine Learning','Other'];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const json=s=>JSON.stringify(s).replace(/</g,'\\u003c');
+const plain=u=>u?String(u).trim():'';
+function encode(u){let s='';for(let i=0;i<u.length;i+=16384)s+=String.fromCharCode(...u.subarray(i,i+16384));return btoa(s)}
+function decode(s){let r=atob(s),out=new Uint8Array(r.length);for(let i=0;i<r.length;i++)out[i]=r.charCodeAt(i);return out}
+function packModel(buffer){let mesh=parseSTL(buffer);return encode(new Uint8Array(Int16Array.from(mesh,x=>Math.round(x*23000)).buffer))}
+function unpackModel(s){return Float32Array.from(new Int16Array(decode(s).buffer),v=>v/23000)}
+function cleanUrl(s){
+ if(!s)return '';
+ let u=new URL(s);if(u.protocol!=='https:'||u.username||u.password)throw Error('Use a public link starting with https:// without login information.');
+ return u.href;
+}
+function validated(input){
+ if(!input||input.version!==1||!Array.isArray(input.projects)||input.projects.length>200)throw Error('Choose a backup or an index.html generated by this editor.');
+ let ids=new Set(),projects=input.projects.map(p=>{
+  if(!p||!p.id||!/^[a-z0-9_-]{1,80}$/i.test(p.id)||ids.has(p.id)||!cats.includes(p.cat)||!plain(p.title))throw Error('Invalid project in this backup.');
+  ids.add(p.id);
+  let q={id:p.id,cat:p.cat,kind:['plan','bearing','ml','pantry','sensors'].includes(p.kind)?p.kind:'custom',title:plain(p.title).slice(0,85),summary:plain(p.summary).slice(0,400),detail:plain(p.detail).slice(0,6000),tags:plain(p.tags).slice(0,250),url:cleanUrl(plain(p.url))};
+  if(p.hidden)q.hidden=true;
+  if(p.mesh){
+   if(typeof p.mesh!=='string'||p.mesh.length>1920000||decode(p.mesh).byteLength%18)throw Error('Invalid model.');
+   q.mesh=p.mesh;
+  }
+  if(p.image){
+   if(!/^data:image\/(?:jpeg|png|webp);base64,[a-zA-Z0-9+/]+=*$/.test(p.image)||p.image.length>14*MiB)throw Error('Invalid cover image.');
+   q.image=p.image;
+  }
+  if(p.table?.length)q.table=p.table.slice(0,16).map(r=>r.slice(0,10).map(s=>String(s).slice(0,130)));
+  if(p.workbook){
+   if(typeof p.workbook!=='string'||p.workbook.length>17*MiB||!/^UEsDB/.test(p.workbook)||!/^[A-Za-z0-9+/]+=*$/.test(p.workbook))throw Error('Invalid Excel download.');
+   q.workbook=p.workbook;
+  }
+  return q;
+ });
+ return {version:1,projects,featured:projects.some(p=>p.mesh&&p.id===input.featured)?input.featured:''}
+}
+function publicData(state){
+ const projects=state.projects.filter(p=>!p.hidden).map(p=>{const {hidden,...q}=p;return q});
+ return {version:1,projects,featured:projects.some(p=>p.id===state.featured&&p.mesh)?state.featured:''};
+}
+function makeSite(state){return siteTemplate.replace('__PROJECTS__',()=>json(publicData(state)))}
+function readSaved(text){
+ const match=text.match(/<script id="portfolioData" type="application\/json">([\s\S]*?)<\/script>/);
+ return validated(JSON.parse(match?match[1]:text));
+}
+function download(name,text,type){
+ const url=URL.createObjectURL(new Blob([text],{type})),a=document.createElement('a');
+ a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+function pop(title,html,actions=''){
+ $('heading').textContent=title;content.innerHTML=(title==='Manage projects'?'<div class="inside">'+html+'</div>':html)+(actions?'<div class="foot">'+actions+'</div>':'');
+ if(!modal.open)modal.showModal();
+ modal.scrollTop=0;
+}
+$('close').onclick=()=>modal.close();
+function notify(msg,warning=false){$('status').textContent=msg;$('status').classList.toggle('warn',warning)}
+let state=validated(initial),db=null,writeQueue=Promise.resolve(),saved=false,revision=0;
+const setEnabled=x=>document.querySelectorAll('.tools button').forEach(b=>b.disabled=!x);
+function database(){
+ return new Promise((resolve,reject)=>{
+  let r=indexedDB.open(key,1);
+  r.onupgradeneeded=()=>r.result.createObjectStore('drafts');
+  r.onerror=()=>reject(r.error);r.onblocked=()=>reject(Error('Storage unavailable'));
+  r.onsuccess=()=>resolve(r.result);
+ });
+}
+function transaction(value){
+ return new Promise((resolve,reject)=>{
+  let tx=db.transaction('drafts',value?'readwrite':'readonly'),store=tx.objectStore('drafts');
+  let req=value?store.put(value,'current'):store.get('current');
+  tx.oncomplete=()=>resolve(req.result);tx.onerror=tx.onabort=()=>reject(tx.error);
+ });
+}
+async function boot(){
+ setEnabled(false);
+ let record,small;
+ try{db=await database();record=await transaction()}catch{db=null}
+ try{small=JSON.parse(localStorage.getItem(key)||'null')}catch{}
+ if(small&&(!record||small.time>record.time))record=small;
+ if(record){
+  try{state=validated(record.data);saved=true;notify('Local draft restored · No changes online')}
+  catch{notify('Draft could not be read. Restore your backup.',true)}
+ }else if(db)notify('Private draft · Stored on this device');
+ else notify('Private draft · Keep a backup on your computer',true);
+ setEnabled(true);refresh();
+}
+function save(next){
+ state=validated(next);let v=++revision,snapshot={time:Date.now(),data:state};
+ notify('Saving on this device…');saved=false;
+ writeQueue=writeQueue.then(async()=>{
+  let ok=false;
+  try{if(db){await transaction(snapshot);ok=true;try{localStorage.removeItem(key)}catch{}}}catch{}
+  if(!ok)try{localStorage.setItem(key,JSON.stringify(snapshot));ok=true}catch{}
+  if(v===revision){
+   saved=ok;
+   notify(ok?'Saved on this device · No changes online':'Storage blocked or full · Download a backup now',!ok);
+   if(!ok)$('message').textContent='This browser could not save your draft. Use Backup & restore before closing or refreshing.';
+  }
+ });
+ refresh();
+}
+function refresh(){
+ $('preview').srcdoc=makeSite(state);
+ $('message').innerHTML='<b>Visitor preview</b> &nbsp;·&nbsp; Only the page below goes into the export. Use Manage projects to hide demos or feature a model.';
+}
+function manage(){
+ pop('Manage projects',`<p>Use the arrows to change the order. Hidden projects stay in your local draft and are left out of the exported website.</p>
+ <label class="field">Homepage 3D model<select id="featured"><option value="">Radial bearing illustration</option>${state.projects.filter(p=>p.mesh&&!p.hidden).map(p=>`<option value="${p.id}" ${state.featured===p.id?'selected':''}>${esc(p.title)}</option>`).join('')}</select></label>
+ <div id="entries">${state.projects.map((p,i)=>`<div class="entry ${p.hidden?'dim':''}"><div class="row"><div><strong>${esc(p.title)}</strong><div class="muted">${esc(p.cat)}${['ml','bearing'].includes(p.kind)?' · Demo':''}${p.hidden?' · Hidden':''}${p.workbook?' · Workbook download':''}</div></div><div class="group"><button data-action="up" data-i="${i}" aria-label="Move up" ${i===0?'disabled':''}>↑</button><button data-action="down" data-i="${i}" aria-label="Move down" ${i===state.projects.length-1?'disabled':''}>↓</button><button data-action="hide" data-i="${i}">${p.hidden?'Show':'Hide'}</button><button data-action="edit" data-i="${i}">Edit</button></div></div></div>`).join('')}</div>`,
+ '<button id="more">＋ Add project</button><button id="done" class="primary">Done</button>');
+ $('featured').onchange=e=>save({...state,featured:e.target.value});
+ $('entries').onclick=e=>{
+  let b=e.target.closest('button');if(!b)return;
+  const i=Number(b.dataset.i),a=b.dataset.action,projects=state.projects.slice();
+  if(a==='edit')return edit(i);
+  if(a==='hide')projects[i]={...projects[i],hidden:!projects[i].hidden};
+  else{let j=i+(a==='up'?-1:1);[projects[i],projects[j]]=[projects[j],projects[i]]}
+  const pos=modal.scrollTop;
+  save({...state,projects});manage();modal.scrollTop=pos;
+ };
+ $('more').onclick=()=>edit();$('done').onclick=()=>modal.close();
+}
+async function imageFile(file){
+ if(!['image/png','image/jpeg','image/webp'].includes(file.type))throw Error('Use a PNG, JPEG, or WebP image.');
+ const bitmap=await createImageBitmap(file),factor=Math.min(1,2000/Math.max(bitmap.width,bitmap.height));
+ const cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(bitmap.width*factor));cv.height=Math.max(1,Math.round(bitmap.height*factor));
+ let c=cv.getContext('2d');c.fillStyle='white';c.fillRect(0,0,cv.width,cv.height);c.drawImage(bitmap,0,0,cv.width,cv.height);bitmap.close();
+ return cv.toDataURL('image/webp',.92);
+}
+function edit(i=-1){
+ let original=state.projects[i]||{id:'p'+Date.now().toString(36),kind:'custom',cat:'3D Models'},p={...original};
+ const custom=p.kind==='custom';
+ pop(i<0?'Add project':'Edit project',`<form id="form">
+ <div class="inside">
+ <label class="field">Project title<input required id="name" maxlength="85" placeholder="e.g. Planetary gearbox" value="${esc(p.title)}"></label>
+ <label class="field">Category<select id="cat">${cats.map(c=>'<option '+(p.cat===c?'selected':'')+'>'+esc(c)+'</option>').join('')}</select></label>
+ <label class="field">Short description<textarea id="summary" required maxlength="400" placeholder="What did you build or analyze?">${esc(p.summary)}</textarea></label>
+ <label class="field">Project details<textarea id="detail" rows="4" maxlength="6000" placeholder="What was the challenge? What did you do? What did you learn or measure?">${esc(p.detail)}</textarea></label>
+ <label class="field">Tools and skills<input id="tags" maxlength="250" placeholder="SOLIDWORKS, GD&amp;T, Excel" value="${esc(p.tags)}"></label>
+ <label class="field">Optional project link<input id="url" type="url" placeholder="https://github.com/…" value="${esc(p.url)}"><small>Visitors can follow a public HTTPS link to your code, report, or dashboard.</small></label>
+ <div class="section"><h3>Project visuals</h3>
+ <label class="field">Cover image or dashboard screenshot<input id="image" type="file" accept="image/jpeg,image/png,image/webp"><small>Use a PNG, JPG or WebP. An image preserves your Excel charts and formatting.</small></label>
+ <div id="media"><div id="pic"></div><div id="meshPreview"></div></div></div>
+ ${custom?`<div class="section"><h3>SOLIDWORKS model</h3><p class="muted">Export your part or assembly as a single binary STL. Visitors can rotate the geometry. Use a screenshot if you need to keep the geometry private.</p>
+ <label class="field">3D model<input type="file" id="model" accept=".stl"><small>STL only, up to 80,000 triangles and 12 MB. Lower your export resolution for large assemblies.</small></label>
+ <label class="check" id="featureLine" hidden><input id="feature" type="checkbox" ${state.featured===p.id?'checked':''}>Feature this model at the top of the homepage</label></div>`:'<p class="muted">This starter project has a built-in interactive example. Use Add project for your own 3D model.</p>'}
+ <div class="section"><h3>Excel and data</h3>
+ <label class="field">Worksheet or CSV<input type="file" id="file" accept=".xlsx,.csv"><small>Optional. Select an Excel workbook or a UTF-8 CSV for a table preview. Only saved cell values are shown, up to 16 rows and 10 columns. Dates and percentages may appear as raw numbers.</small></label>
+ <label class="field" id="sheetLine" hidden>Visible worksheet<select id="sheet"></select></label>
+ <div id="assetInfo" class="muted"></div>
+ <label class="check" id="tableLine" hidden><input type="checkbox" id="includeTable">Show these cells in the project</label><div id="tableView"></div>
+ <label class="check" id="downloadLine" hidden><input id="share" type="checkbox"><span>Allow visitors to download the <strong>entire .xlsx file</strong>, including hidden sheets and metadata</span></label>
+ <button type="button" id="clearData" hidden>Clear data and workbook</button>
+ </div>
+ <div class="notice">Save project updates your draft on this device. You control when the website goes online.</div>
+ <div class="error" id="formError" role="alert" hidden></div>
+ </div><div class="foot"><div>${i>=0?'<button type="button" id="remove" class="danger">Remove</button>':''}</div><div class="group"><button type="button" id="cancel">Cancel</button><button id="save" class="primary">Save project</button></div></div></form>`);
+ const form=$('form');let wb=null,workbook=p.workbook||'',table=p.table||null,loading=false;
+ const active=()=>form.isConnected&&modal.open;
+ const fail=msg=>{$('formError').textContent=msg;$('formError').hidden=false;$('formError').scrollIntoView({block:'nearest'})};
+ function visuals(){
+  $('pic').innerHTML=p.image?'<img src="'+esc(p.image)+'" alt="Selected cover"><button type="button" id="dropPic">Remove cover</button>':'';
+  if(p.image)$('dropPic').onclick=()=>{delete p.image;$('image').value='';visuals()};
+  if(!custom)return;
+  $('featureLine').hidden=!p.mesh;$('meshPreview').innerHTML=p.mesh?'<canvas id="object" width="540" height="356" aria-label="Model preview"></canvas><button type="button" id="dropMesh">Remove model</button>':'';
+  if(p.mesh){
+   bearing($('object'),.9,.41,0,.04,1,unpackModel(p.mesh));
+   $('dropMesh').onclick=()=>{delete p.mesh;$('model').value='';$('feature').checked=false;visuals()};
+  }
+ }
+ function tabular(){
+  $('tableLine').hidden=!table?.length;$('clearData').hidden=!table?.length&&!workbook&&!wb;$('downloadLine').hidden=!workbook;
+  $('tableView').innerHTML=table?.length?'<table>'+table.map(row=>'<tr>'+row.map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('')+'</table>':'';
+ }
+ function busy(value){
+  loading=value;
+  for(let id of ['save','image','file','model','sheet','clearData','dropMesh','dropPic'])if($(id))$(id).disabled=value;
+  $('save').textContent=value?'Reading file…':'Save project';
+ }
+ async function readSheet(){
+  let t=await wb.preview(+$('sheet').value);
+  if(!active())return;
+  table=t;tabular();$('includeTable').checked=!!t.length;
+  $('assetInfo').textContent=t.length?'Check the preview for any private information.':'No saved values in the first ten columns. Try another sheet or a screenshot.';
+ }
+ function bindFile(id,doRead){
+  if(!$(id))return;
+  $(id).onchange=async e=>{
+   const file=e.target.files[0];if(!file)return;
+   $('formError').hidden=true;busy(true);
+   try{
+    if(!file.size||file.size>12*MiB)throw Error('Choose a nonempty file up to 12 MB.');
+    await doRead(file);
+   }catch(err){if(active()){e.target.value='';fail(err.message||'Cannot preview this file.')}}
+   finally{if(active())busy(false)}
+  };
+ }
+ bindFile('image',async file=>{p.image=await imageFile(file);if(active())visuals()});
+ bindFile('model',async file=>{
+  if(!/\.stl$/i.test(file.name))throw Error('Export a .stl file from SOLIDWORKS first.');
+  const mesh=packModel(await file.arrayBuffer());if(!active())return;
+  p.mesh=mesh;visuals();$('featureLine').scrollIntoView({block:'nearest'});
+ });
+ const clear=()=>{wb=null;workbook='';table=null;$('sheetLine').hidden=true;$('share').checked=false;$('includeTable').checked=false;$('assetInfo').textContent='';tabular()};
+ $('clearData').onclick=()=>{clear();$('file').value=''};
+ bindFile('file',async file=>{
+  const data=await file.arrayBuffer();if(!active())return;
+  if(/\.csv$/i.test(file.name)){
+   const t=rows(new TextDecoder().decode(data));clear();table=t;$('includeTable').checked=true;tabular();
+  }else if(/\.xlsx$/i.test(file.name)){
+   if(new DataView(data).getUint32(0,true)!==0x04034b50)throw Error('Choose a valid .xlsx workbook.');
+   clear();workbook=encode(new Uint8Array(data));tabular();
+   try{
+    wb=await xlsxReader(data);if(!active())return;
+    $('sheet').replaceChildren(...wb.names.map((s,i)=>new Option(s,String(i))));
+    $('sheetLine').hidden=false;await readSheet();
+   }catch(e){if(active())$('assetInfo').textContent='Table preview unavailable. Try a smaller sheet, a CSV or a screenshot. The full workbook remains optional.'}
+  }else throw Error('Select an .xlsx workbook or a UTF-8 .csv file.');
+ });
+ $('sheet').onchange=async()=>{busy(true);table=null;tabular();try{await readSheet()}catch(e){if(active())fail('Could not read this sheet. Try another sheet or a CSV.')}finally{if(active())busy(false)}};
+ $('share').checked=!!workbook;$('includeTable').checked=!!table;visuals();tabular();
+ $('cancel').onclick=()=>modal.close();
+ if(i>=0)$('remove').onclick=()=>{
+  $('remove').textContent='Confirm removal';
+  $('remove').onclick=()=>{save({...state,projects:state.projects.filter(q=>q.id!==p.id)});modal.close()};
+ };
+ form.onsubmit=e=>{
+  e.preventDefault();if(loading)return;
+  try{
+   for(let id of ['summary','detail','cat','tags'])p[id]=$(id).value.trim();
+   p.title=$('name').value.trim();p.url=cleanUrl($('url').value.trim());
+   if(!p.title||!p.summary)throw Error('Provide a title and a short description.');
+   if($('includeTable').checked&&table?.length)p.table=table;else delete p.table;
+   if($('share').checked&&workbook)p.workbook=workbook;else delete p.workbook;
+   let featured=state.featured;
+   if(custom&&$('feature').checked&&p.mesh){featured=p.id;delete p.hidden}
+   else if(featured===p.id)featured='';
+   const projects=state.projects.slice();if(i<0)projects.unshift(p);else projects[i]=p;
+   save({...state,projects,featured});modal.close();
+  }catch(err){fail(err.message)}
+ };
+}
+function backup(){
+ pop('Backup & restore',`<div class="inside"><h3>Keep an editable copy</h3>
+ <p>The draft is stored in this browser profile when local storage is available. Clearing site data, using private browsing, or switching computers can lose that copy. Download a backup after adding projects.</p>
+ <button class="primary" id="backup">Download backup ↓</button>
+ <p class="muted">The JSON backup includes hidden projects, saved previews and any workbooks you chose to share. Keep it private. Keep your original CAD and Excel files separately.</p>
+ <div class="section"><h3>Restore a previous version</h3>
+ <p>Choose an editor backup or a website exported by this editor. A website contains only the projects included in that export.</p>
+ <label class="field">Backup or exported site<input id="import" type="file" accept=".json,.html"></label><div id="importNote" role="status"></div>
+ <button id="restore" hidden>Replace current draft</button></div></div>`);
+ $('backup').onclick=()=>download('Portfolio_Backup.json',JSON.stringify(state),'application/json');
+ $('import').onchange=async e=>{
+  const file=e.target.files[0],note=$('importNote'),button=$('restore');
+  button.hidden=true;note.textContent='';if(!file)return;
+  try{
+   if(file.size>160*MiB)throw Error();
+   const next=readSaved(await file.text());note.className='notice';note.textContent=next.projects.length+' projects found. Restoring will replace the local draft. Back it up first if you want to keep it.';
+   button.hidden=false;button.onclick=()=>{save(next);modal.close()};
+  }catch{note.className='error';note.textContent='Select a valid backup or exported index.html from this editor.'}
+ };
+}
+function guide(){
+ pop('Publish on GitHub Pages',`<div class="inside">
+ <div class="notice">You can edit and preview everything offline. Nothing is posted to GitHub by this editor.</div>
+ <ol><li>Use <b>Add project</b>. In SOLIDWORKS, save a copy as a binary STL. For Excel, select an .xlsx or a CSV. Add a screenshot for dashboard formatting.</li>
+ <li>Choose <b>Save project</b>. Check your project in the preview. With <b>Manage projects</b>, choose the homepage model, reorder projects, or hide the examples.</li>
+ <li>Download a private backup. Click <b>Export index.html</b> and open the downloaded site to check what visitors will see. If the browser adds a number to the filename, rename the newer file to <b>index.html</b>.</li>
+ <li>When ready to make it public, open <a target="_blank" rel="noopener" href="https://github.com/Adbuisani/Adbuisani.github.io">Adbuisani/Adbuisani.github.io ↗</a>. Choose <b>Add file → Upload files</b> and select only the exported <b>index.html</b> at the top level of the repository. Commit it to <b>main</b>.</li>
+ <li>In <b>Settings → Pages</b>, choose <b>Deploy from a branch → main → /(root) → Save</b>. Once deployed, use <b>Visit site</b>.</li></ol>
+ <p>For future updates, edit the private draft and upload a fresh export with the same name to the same place. The public page changes when GitHub deploys the new commit.</p>
+ <p class="muted">Your repository is public. Keep your editor and backups on your computer. A public model can be extracted by visitors. Only include work you have permission to share.</p></div>`);
+}
+function exportSite(){
+ let data=publicData(state),html=makeSite(state),size=new Blob([html]).size,files=data.projects.filter(p=>p.workbook),meshes=data.projects.filter(p=>p.mesh),count=data.projects.length;
+ pop('Export your website',`<div class="inside"><h3>One self-contained file</h3><p>${count} visible project${count===1?'':'s'} · ${meshes.length} uploaded model${meshes.length===1?'':'s'} · ${(size/MiB).toFixed(2)} MiB</p>
+ <ul>${data.projects.map(p=>'<li><b>'+esc(p.title)+'</b> '+[p.mesh?'3D geometry':'',p.image?'Image':'',p.table?'Table':'',p.workbook?'Entire workbook':'',p.url?'External link':'',['ml','bearing'].includes(p.kind)?'Demo':''].filter(Boolean).join(' · ')+'</li>').join('')}</ul>
+ ${!count?'<div class="error">Show at least one project in Manage projects before exporting.</div>':''}
+ ${files.length?'<div class="error">The exported website includes full Excel files, including any hidden sheets or metadata. Check that you can share everything inside them.</div><label class="check"><input type="checkbox" id="verified">I reviewed the workbook downloads.</label>':''}
+ ${meshes.length?'<p>Visitors can extract displayed model geometry. Use a cover image alone if the geometry is confidential.</p>':''}
+ ${size>=25*MiB?'<div class="error">This file reaches the GitHub browser upload limit. Reduce model resolution, remove full workbook downloads, or hide large projects before uploading it through the browser.</div>':''}
+ <p class="notice">This downloads index.html to your computer. It does not publish it. Only upload this exported file to your public repository.</p>
+ <p class="muted">Keep your editor and backup separately. If you see a filename such as index (1).html, rename that new export to index.html before uploading.</p></div>`, '<button id="publishHelp">How to publish</button><button class="primary" id="getSite" '+(!count||files.length?'disabled':'')+'>Download index.html ↓</button>');
+ if($('verified'))$('verified').onchange=e=>$('getSite').disabled=!e.target.checked;
+ $('publishHelp').onclick=guide;
+ $('getSite').onclick=()=>{download('index.html',html,'text/html;charset=utf-8');modal.close();$('message').textContent='Export prepared. Check the file in your downloads. Nothing has been published.'};
+}
+$('new').onclick=()=>edit();$('manage').onclick=manage;$('backups').onclick=backup;$('guide').onclick=guide;$('export').onclick=exportSite;
+boot();
+
+</script>
+</body>
+</html>

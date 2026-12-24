@@ -24,7 +24,18 @@ h1{font-size:clamp(62px,7.47vw,106px);letter-spacing:-.078em;line-height:.96;mar
 #gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:38px 23px}.project{align-self:start;text-align:left;min-width:0;overflow-wrap:anywhere}
 .art{aspect-ratio:1.57;border-radius:13px;overflow:hidden;position:relative;background:#e5eaec}.art>*{display:block;width:100%;height:100%;object-fit:cover;transition:transform .35s}.art.dark{background:radial-gradient(ellipse at 30% 0,#515862,#252c34 52%,#14181f)}
 .project:hover .art>*{transform:scale(1.055)}.project:hover .arr{color:var(--orange)}.arr{font-size:22px;line-height:1}.meta{gap:9px;margin:18px 0 8px;font-size:10.5px}.meta em{color:#ac4218;background:#fbece4;border-radius:4px;padding:2px 5px;font-style:normal}.project p{font-size:14px;line-height:1.54;margin-top:9px;color:var(--gray)}
-#about{display:grid;grid-template-columns:35% 65%;border-block:1px solid var(--line);margin-top:74px;padding:62px 0}.bio{max-width:700px}.bio p{font-size:clamp(19px,1.8vw,25px);letter-spacing:-.65px}.bio p+p{font-size:16px;color:var(--gray);margin-top:16px;letter-spacing:-.17px}
+#about{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(345px,1fr);align-items:start;gap:clamp(36px,7vw,106px);border-block:1px solid var(--line);margin-top:74px;padding:64px 0}
+#about .kicker{margin-bottom:16px}.bio{max-width:660px;margin-top:23px}.bio p{font-size:clamp(19px,1.6vw,23px);line-height:1.42;letter-spacing:-.55px}.bio p+p{font-size:16px;line-height:1.62;color:var(--gray);margin-top:15px;letter-spacing:-.12px}
+#contact{background:#fff;padding:clamp(23px,2.6vw,36px);border:1px solid var(--line);border-radius:15px;scroll-margin-top:20px}
+#contact h2{font-size:clamp(26px,2.2vw,32px);margin:0 0 11px;letter-spacing:-.045em}
+#contact address{font-style:normal}.contact-line{display:flex;flex-direction:column;gap:5px;padding:16px 0;border-bottom:1px solid var(--line)}
+.contact-value{font-size:clamp(16px,1.28vw,18px);line-height:1.4;letter-spacing:-.32px;overflow-wrap:anywhere}
+.contact-line:hover .contact-value,.contact-line:focus-visible .contact-value{color:#b8370d;text-decoration:underline;text-underline-offset:4px}
+.profiles{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-top:24px}.profiles a{display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:15px;font-weight:600;border:1px solid #ccd3d6;padding:10px 14px;border-radius:8px}.profiles span{font-size:18px;line-height:1;color:#c44214}.profiles a:hover,.profiles a:focus-visible{border-color:#f4511e;background:#fff4ef}
+@media(max-width:870px){#about{grid-template-columns:1fr;gap:31px}.bio{max-width:unset}#contact address{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:0 28px}#contact .contact-line:nth-child(3){border:0;padding-bottom:0}.profiles{margin:0;align-items:end}}
+@media(max-width:690px){#contact address{display:block}#contact .contact-line:nth-child(3){border-bottom:1px solid var(--line);padding-bottom:16px}.profiles{margin-top:22px}.links{gap:14px}.bio{margin-top:16px}.bio p+p{font-size:15px}}
+@media(max-width:410px){#contact{padding:21px 16px}.contact-value{font-size:15px}.profiles a{font-size:14px;padding:11px}.links{gap:10px}.links .git{padding:7px}.logo svg{max-width:39px}}
+@media(max-width:360px){.links .git{display:none}}
 .tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:22px}.tags span{background:#ffffffa8;border:1px solid var(--line);border-radius:6px;padding:7px 12px;font-size:13px;overflow-wrap:anywhere}footer{font-size:13px;color:var(--gray);padding:28px 0 35px}
 dialog{border:1px solid var(--line);border-radius:18px;max-height:91dvh;width:min(710px,95%);padding:0;color:inherit;overflow:auto;box-shadow:0 28px 100px #0b142637}dialog::backdrop{background:#0b182776;backdrop-filter:blur(5px)}body:has(dialog[open]){overflow:hidden}.bar{position:sticky;top:0;padding:15px 24px;border-bottom:1px solid var(--line);background:#fffffff7;z-index:2}.close{font-size:22px;padding:2px 11px}
 #body{padding:27px;overflow-wrap:anywhere}#body h2{font-size:34px;margin-bottom:12px}#body h3{font-size:20px;margin:20px 0 8px}#body p{font-size:15px;color:var(--gray);margin:12px 0;line-height:1.65;white-space:pre-line}#body .note{font-size:12px}
@@ -32,7 +43,7 @@ dialog{border:1px solid var(--line);border-radius:18px;max-height:91dvh;width:mi
 output{font-size:21px;font-weight:600;letter-spacing:-.8px}.report{background:#e6f1eb;color:#27503d;padding:14px;border-radius:7px;margin-top:15px}.scroll{overflow:auto;max-height:420px}table{font-size:13px;border-collapse:collapse;width:100%;text-align:left}td,th{padding:10px 7px;white-space:nowrap;border-bottom:1px solid #dce2e5}th{color:#4f5b63;font-weight:600}#graph{width:100%;display:block}.largeimg{width:100%;height:auto;max-height:560px;object-fit:contain;border-radius:10px;background:#f3f6f6;margin:12px 0}.actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:21px}.strip{height:14px;margin:8px 0 18px;border-radius:4px;background:#e0e5e5;overflow:hidden}.strip div{height:100%;background:#39836c}
 @media(max-width:1030px){.wrap{width:91%}.hero p{max-width:330px;font-size:17px}.filters button{padding:9px 12px}.controls{padding-inline:2%}.annot text{font-size:14px}}
 @media(max-width:850px){#gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:31px 18px}.kicker{font-size:10px;letter-spacing:.55px}.hero{padding:40px 0}.hero p{font-size:16px;padding-right:8px}.links{gap:20px}nav{height:68px}.controls{font-size:11px}.controls button{padding:7px 10px}}
-@media(max-width:690px){.wrap{width:89%}.logo span{display:none}.logo svg{width:48px}.links{gap:16px;font-size:13px}.git{padding:7px 10px}nav{height:65px}.hero{display:flex;flex-direction:column;align-items:stretch;padding:37px 0 29px;gap:22px}h1{font-size:clamp(48px,15.7vw,91px)}.hero p{max-width:430px;font-size:17px;margin:18px 0 23px}.controls{padding:9px 0 0}.annot text{font-size:16px}.filters button{font-size:12px;padding:8px 11px}#projects{padding-top:27px}.head{margin-bottom:20px}#about{display:block;margin-top:50px;padding:36px 0}#about h2{margin-bottom:20px}footer{flex-wrap:wrap;font-size:12px}.panel{padding:14px}#body{padding:20px 17px}#body h2{font-size:29px}.bar{padding:12px 16px}}
+@media(max-width:690px){.wrap{width:89%}.logo span{display:none}.logo svg{width:48px}.links{gap:16px;font-size:13px}.git{padding:7px 10px}nav{height:65px}.hero{display:flex;flex-direction:column;align-items:stretch;padding:37px 0 29px;gap:22px}h1{font-size:clamp(48px,15.7vw,91px)}.hero p{max-width:430px;font-size:17px;margin:18px 0 23px}.controls{padding:9px 0 0}.annot text{font-size:16px}.filters button{font-size:12px;padding:8px 11px}#projects{padding-top:27px}.head{margin-bottom:20px}#about{display:block;margin-top:50px;padding:36px 0}#about-title{margin-bottom:20px}footer{flex-wrap:wrap;font-size:12px}.panel{padding:14px}#body{padding:20px 17px}#body h2{font-size:29px}.bar{padding:12px 16px}}
 @media(max-width:545px){#gallery{grid-template-columns:1fr}.project h3{font-size:24px}.panel .controls{gap:3px;font-size:10px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 .art .printCover{object-fit:contain;background:#fff;border:1px solid #dbe2e5;border-radius:13px}
@@ -46,11 +57,43 @@ output{font-size:21px;font-weight:600;letter-spacing:-.8px}.report{background:#e
 </style>
 </head>
 <body id="top">
-<header><nav class="wrap"><a class="logo" href="#top" aria-label="Alexander Woolridge home"><svg width="57" height="37" viewBox="0 0 64 38" aria-hidden="true"><path d="M0 34 14 4h8l13 30h-9L18 14 9 34Zm25-30h8l7 19 4-10 4 10 7-19h9L52 34h-8l-4-10-4 10Z" fill="#191c20"/><path d="M13.2 34 18 23l4.5 11Z" fill="#f4511e"/></svg><span>Engineering Portfolio</span></a><div class="links"><a href="#projects">Projects</a><a href="#about">About</a><a class="git" href="https://github.com/Adbuisani" target="_blank" rel="noopener noreferrer">GitHub ↗</a></div></nav></header>
+<header><nav class="wrap"><a class="logo" href="#top" aria-label="Alexander Woolridge home"><svg width="57" height="37" viewBox="0 0 64 38" aria-hidden="true"><path d="M0 34 14 4h8l13 30h-9L18 14 9 34Zm25-30h8l7 19 4-10 4 10 7-19h9L52 34h-8l-4-10-4 10Z" fill="#191c20"/><path d="M13.2 34 18 23l4.5 11Z" fill="#f4511e"/></svg><span>Engineering Portfolio</span></a><div class="links"><a href="#projects">Projects</a><a href="#about">About</a><a href="#contact">Contact</a><a class="git" href="https://github.com/Adbuisani" target="_blank" rel="noopener noreferrer">GitHub ↗</a></div></nav></header>
 <main class="wrap">
 <section class="hero"><div><div class="kicker">Cal Poly San Luis Obispo</div><h1>Alexander<br>Woolridge<span>.</span></h1><p>Industrial engineering student exploring mechanical design, data analysis, and machine learning.</p><a href="#projects" class="btn">View projects <span>↓</span></a></div><div id="hero" class="viewer"></div></section>
 <section id="projects"><div class="row head"><h2>Selected projects</h2><div id="filters" class="filters" aria-label="Filter projects"></div></div><div id="gallery"></div></section>
-<section id="about"><div><div class="kicker">About me</div><h2>Behind the work.</h2></div><div class="bio"><p>I'm Alexander, an industrial engineering student at Cal Poly San Luis Obispo, class of 2030. I'm interested in how mechanical design and data can improve the way we make things.</p><p>My coursework has taken me from planning ingredient purchases for a production line to analyzing filling consistency and automating Excel reports. I'm also exploring 3D modeling and machine learning as tools for solving engineering problems.</p><div class="tags"><span>SOLIDWORKS</span><span>Excel</span><span>VBA</span><span>Excel Solver</span><span>Data analysis</span><span>Manufacturing</span></div></div></section>
+<section id="about" aria-labelledby="about-title">
+ <div class="about-story">
+  <div class="kicker">About me</div>
+  <h2 id="about-title">Behind the work.</h2>
+  <div class="bio">
+   <p>I’m Alexander Woolridge, an industrial engineering student at Cal Poly San Luis Obispo, class of 2030.</p>
+   <p>I like figuring out how individual parts work together. In SOLIDWORKS, I modeled an 11-part Geneva drive to see how a single pin moves a wheel one slot at a time.</p>
+   <p>I also use data to make production decisions. For a trail mix project, I used Excel Solver to balance ingredient costs, weight, and nutrition. I’ve used VBA to automate campus pantry reports, and I’m exploring how machine learning can help explain variation in manufacturing.</p>
+   <div class="tags"><span>SOLIDWORKS</span><span>Excel</span><span>VBA</span><span>Excel Solver</span><span>Data analysis</span><span>Manufacturing</span></div>
+  </div>
+ </div>
+ <section id="contact" aria-labelledby="contact-title">
+  <h2 id="contact-title">Get in touch</h2>
+  <address>
+   <a class="contact-line" href="mailto:alexander.woolridge@gmail.com">
+    <span class="eyeline">Personal email</span>
+    <span class="contact-value">alexander.woolridge@gmail.com</span>
+   </a>
+   <a class="contact-line" href="mailto:awoolrid@calpoly.edu">
+    <span class="eyeline">Cal Poly email</span>
+    <span class="contact-value">awoolrid@calpoly.edu</span>
+   </a>
+   <a class="contact-line" href="tel:+16506606621">
+    <span class="eyeline">Phone</span>
+    <span class="contact-value">(650) 660-6621</span>
+   </a>
+   <div class="profiles">
+    <a href="https://www.linkedin.com/in/alexander-woolridge-138211369/" target="_blank" rel="noopener noreferrer">LinkedIn<span aria-hidden="true">↗</span></a>
+    <a href="https://github.com/Adbuisani" target="_blank" rel="noopener noreferrer">GitHub<span aria-hidden="true">↗</span></a>
+   </div>
+  </address>
+ </section>
+</section>
 <footer><span>© 2026 Alexander Woolridge</span><a href="#top">Back to top ↑</a></footer>
 </main>
 <dialog id="modal" aria-labelledby="title"><div class="row bar"><span class="eyeline" id="category"></span><button class="close" id="close" aria-label="Close">×</button></div><div id="body"></div></dialog>
